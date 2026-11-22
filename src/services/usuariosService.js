@@ -54,7 +54,7 @@ export async function crearUsuarioAdmin(datos) {
 
 /**
  * El nombre viaja por PATCH y el rol por PUT.
- * Desactivar usa la ruta específica. La API no vuelve a activar una cuenta.
+ * Desactivar y reactivar usan su propia ruta.
  */
 export async function actualizarUsuarioAdmin(usuario, datos) {
   const id = usuario.id
@@ -76,10 +76,7 @@ export async function actualizarUsuarioAdmin(usuario, datos) {
     }
 
     if (activo === true && usuario.activo === false) {
-      return {
-        ok: false,
-        error: 'La API no permite volver a activar una cuenta desactivada.',
-      }
+      await clienteAxios.patch(`/usuarios/${id}/activar`)
     }
 
     return { ok: true }
