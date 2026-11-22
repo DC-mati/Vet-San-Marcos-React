@@ -24,7 +24,7 @@ const FILTROS = [
  * Se reutiliza en el panel de recepcionista y en la vista admin /admin/recepcion.
  */
 export default function RecepcionContenido() {
-  const { citas, cambiarEstado } = useCitas()
+  const { citas, cargando, errorCarga, cambiarEstado, eliminar } = useCitas()
   const [filtro, setFiltro] = useState('todas')
   // Sin fecha inicial: se listan todas las solicitudes; el filtro por día es opcional.
   const [fechaAgenda, setFechaAgenda] = useState('')
@@ -85,6 +85,8 @@ export default function RecepcionContenido() {
 
   return (
     <>
+      {errorCarga && <Alert variant="warning">{errorCarga}</Alert>}
+      {cargando && <p className="text-secondary">Cargando citas...</p>}
       {mensaje && (
         <Alert variant="info" dismissible onClose={() => setMensaje('')}>
           {mensaje}
@@ -181,6 +183,10 @@ export default function RecepcionContenido() {
         citas={citasVisibles}
         modo="recepcion"
         onConfirmar={confirmar}
+        onEliminar={async (id) => {
+          const resultado = await eliminar(id)
+          setMensaje(resultado.ok ? 'La cita quedó cancelada.' : resultado.error)
+        }}
         mensajeVacio="No hay citas con el filtro seleccionado."
       />
     </>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { puedeProponerHorario } from './citasEstados'
+import { puedeCancelarCita, puedeProponerHorario } from './citasEstados'
 import { ESTADOS_CITA } from './estadosCita'
 
 describe('citasEstados', () => {
@@ -8,5 +8,12 @@ describe('citasEstados', () => {
     expect(puedeProponerHorario({ estado: ESTADOS_CITA.pendiente })).toBe(false)
     expect(puedeProponerHorario({ estado: ESTADOS_CITA.confirmada })).toBe(false)
     expect(puedeProponerHorario(null)).toBe(false)
+  })
+
+  it('permite cancelar solo pendientes y confirmadas', () => {
+    expect(puedeCancelarCita({ estado: ESTADOS_CITA.pendiente })).toBe(true)
+    expect(puedeCancelarCita({ estado: ESTADOS_CITA.confirmada })).toBe(true)
+    expect(puedeCancelarCita({ estado: ESTADOS_CITA.realizada })).toBe(false)
+    expect(puedeCancelarCita({ estado: ESTADOS_CITA.cancelada })).toBe(false)
   })
 })

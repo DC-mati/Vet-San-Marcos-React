@@ -19,6 +19,14 @@ export function puedeMarcarRealizada(cita) {
   return cita?.estado === ESTADOS_CITA.confirmada
 }
 
+/** El dueño, recepción y administración pueden cancelar mientras la cita no esté cerrada. */
+export function puedeCancelarCita(cita) {
+  if (!cita) {
+    return false
+  }
+  return cita.estado === ESTADOS_CITA.pendiente || cita.estado === ESTADOS_CITA.confirmada
+}
+
 /** Prioriza pendientes y luego ordena por fecha. */
 export function ordenarCitasRecepcion(citas) {
   const peso = (estado) => {

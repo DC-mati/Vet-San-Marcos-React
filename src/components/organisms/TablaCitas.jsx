@@ -7,6 +7,7 @@ import Card from 'react-bootstrap/Card'
 import EtiquetaEstadoCita from '../atoms/EtiquetaEstadoCita'
 import { formatoPrecio } from '../../utils/formatoPrecio'
 import {
+  puedeCancelarCita,
   puedeConfirmarCita,
   puedeMarcarRealizada,
 } from '../../utils/citasEstados'
@@ -53,7 +54,7 @@ export default function TablaCitas({
               <th>Servicio</th>
               {modo !== 'lectura' && <th>Dueño</th>}
               <th>Estado</th>
-              {modo !== 'lectura' && <th>Acciones</th>}
+              {(modo !== 'lectura' || onEliminar) && <th>Acciones</th>}
             </tr>
           </thead>
           <tbody>
@@ -93,12 +94,14 @@ function TarjetaCitaMovil({
           {cita.fecha} · {cita.hora}
         </p>
         {modo === 'lectura' && (
-          <p className="small text-muted mb-0">ID: {cita.id}</p>
+          <p className="small text-muted mb-2">ID: {cita.id}</p>
+        )}
+        {modo === 'lectura' && (
+          <BotonCancelarCita cita={cita} onEliminar={onEliminar} />
         )}
         {modo !== 'lectura' && (
           <AccionesCita
             cita={cita}
-            modo={modo}
             onConfirmar={onConfirmar}
             onEliminar={onEliminar}
             onMarcarRealizada={onMarcarRealizada}
@@ -143,26 +146,70 @@ function FilaCitaAdmin({
         <td style={{ minWidth: 220 }}>
           <AccionesCita
             cita={cita}
-            modo={modo}
             onConfirmar={onConfirmar}
             onEliminar={onEliminar}
             onMarcarRealizada={onMarcarRealizada}
           />
         </td>
       )}
+      {modo === 'lectura' && onEliminar && (
+        <td>
+          <BotonCancelarCita cita={cita} onEliminar={onEliminar} />
+        </td>
+      )}
     </tr>
+  )
+}
+
+function BotonCancelarCita({ cita, onEliminar }) {
+  const [mostrarEliminar, setMostrarEliminar] = useState(false)
+
+  if (!onEliminar || !puedeCancelarCita(cita)) {
+    return null
+  }
+
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="outline-danger"
+        onClick={() => setMostrarEliminar(true)}
+      >
+        Cancelar cita
+      </Button>
+      <Modal show={mostrarEliminar} onHide={() => setMostrarEliminar(false)}>
+        <Modal.Header closeButton>
+          <Modal.Title>Cancelar cita</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          ¿Cancelar la solicitud de {cita.nombreMascota || cita.pacienteId}?
+          La cita queda cancelada y el historial se conserva.
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setMostrarEliminar(false)}>
+            Volver
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              onEliminar(cita.id)
+              setMostrarEliminar(false)
+            }}
+          >
+            Sí, cancelar
+          </Button>
+        </Modal.Footer>
+      </Modal>
+    </>
   )
 }
 
 function AccionesCita({
   cita,
-  modo,
   onConfirmar,
   onEliminar,
   onMarcarRealizada,
 }) {
-  const [mostrarEliminar, setMostrarEliminar] = useState(false)
-
   const confirmarDisponible = puedeConfirmarCita(cita)
   const realizarDisponible = puedeMarcarRealizada(cita)
 
@@ -188,40 +235,7 @@ function AccionesCita({
         </Button>
       )}
 
-      {modo === 'admin' && (
-        <>
-          <Button
-            size="sm"
-            variant="outline-danger"
-            onClick={() => setMostrarEliminar(true)}
-          >
-            Cancelar cita
-          </Button>
-          <Modal show={mostrarEliminar} onHide={() => setMostrarEliminar(false)}>
-            <Modal.Header closeButton>
-              <Modal.Title>Cancelar cita</Modal.Title>
-            </Modal.Header>
-            <Modal.Body>
-              ¿Cancelar la solicitud de {cita.nombreMascota || cita.pacienteId}?
-              La cita queda cancelada y el historial se conserva.
-            </Modal.Body>
-            <Modal.Footer>
-              <Button variant="secondary" onClick={() => setMostrarEliminar(false)}>
-                Cancelar
-              </Button>
-              <Button
-                variant="danger"
-                onClick={() => {
-                  onEliminar?.(cita.id)
-                  setMostrarEliminar(false)
-                }}
-              >
-                Sí, cancelar
-              </Button>
-            </Modal.Footer>
-          </Modal>
-        </>
-      )}
+      <BotonCancelarCita cita={cita} onEliminar={onEliminar} />
     </div>
   )
 }

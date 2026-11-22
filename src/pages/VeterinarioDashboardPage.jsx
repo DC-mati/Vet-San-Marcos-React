@@ -13,7 +13,7 @@ import { listarProximasCitas } from '../utils/citasDueno'
 
 export default function VeterinarioDashboardPage() {
   useTituloPagina('Panel veterinario')
-  const { citas } = useCitas()
+  const { citas, cargando, errorCarga } = useCitas()
 
   const proximas = useMemo(() => listarProximasCitas(citas, new Date(), 8), [citas])
 
@@ -29,6 +29,8 @@ export default function VeterinarioDashboardPage() {
       descripcion="Citas que la API asignó a tu usuario."
       enlaces={enlacesVeterinario}
     >
+      {errorCarga && <Alert variant="warning">{errorCarga}</Alert>}
+      {cargando && <p className="text-secondary">Cargando citas...</p>}
       <Alert variant="secondary" className="small">
         Vista de lectura: no incluye diagnósticos ni historial clínico.
       </Alert>

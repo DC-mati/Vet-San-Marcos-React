@@ -20,16 +20,22 @@ const MascotasContext = createContext(null)
 export function MascotasProvider({ children }) {
   const { usuario } = useAuth()
   const [mascotas, setMascotas] = useState([])
+  const [cargando, setCargando] = useState(false)
+  const [errorCarga, setErrorCarga] = useState('')
 
   const recargar = useCallback(async () => {
     if (!usuario) {
       setMascotas([])
+      setErrorCarga('')
       return { ok: true, mascotas: [] }
     }
 
     // El servidor decide qué mascotas puede ver cada rol.
+    setCargando(true)
     const resultado = await listarMascotas()
     setMascotas(resultado.mascotas || [])
+    setErrorCarga(resultado.ok ? '' : (resultado.error || 'No se pudieron cargar las mascotas.'))
+    setCargando(false)
     return resultado
   }, [usuario])
 
@@ -73,6 +79,8 @@ export function MascotasProvider({ children }) {
   const valor = useMemo(
     () => ({
       mascotas,
+      cargando,
+      errorCarga,
       recargar,
       registrar,
       editar,
@@ -82,7 +90,7 @@ export function MascotasProvider({ children }) {
         (mascota) => (mascota.tutorCorreo || '').toLowerCase() === (correo || '').toLowerCase(),
       ),
     }),
-    [mascotas, recargar, registrar, editar, desactivar, obtenerPorId],
+    [mascotas, cargando, errorCarga, recargar, registrar, editar, desactivar, obtenerPorId],
   )
 
   return (

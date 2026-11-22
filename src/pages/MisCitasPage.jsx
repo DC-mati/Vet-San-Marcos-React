@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Alert from 'react-bootstrap/Alert'
 import Form from 'react-bootstrap/Form'
 
 import PlantillaAdmin from '../components/templates/PlantillaAdmin'
@@ -23,8 +24,9 @@ const OPCIONES_FILTRO = [
 export default function MisCitasPage() {
   useTituloPagina('Mis citas')
   const { usuario } = useAuth()
-  const { citas } = useCitas()
+  const { citas, cargando, errorCarga, eliminar } = useCitas()
   const [filtro, setFiltro] = useState('todas')
+  const [mensaje, setMensaje] = useState('')
 
   const misCitas = useMemo(
     () => filtrarCitasPorCorreo(citas, usuario?.correo),
@@ -53,6 +55,14 @@ export default function MisCitasPage() {
       descripcion="Solo ves solicitudes asociadas a tu cuenta en sesión."
       enlaces={enlacesPanelDueno}
     >
+      {errorCarga && <Alert variant="warning">{errorCarga}</Alert>}
+      {mensaje && (
+        <Alert variant="info" dismissible onClose={() => setMensaje('')}>
+          {mensaje}
+        </Alert>
+      )}
+      {cargando && <p className="text-secondary">Cargando citas...</p>}
+
       <Form.Group className="mb-3" style={{ maxWidth: 320 }}>
         <Form.Label>Organizar</Form.Label>
         <Form.Select value={filtro} onChange={(e) => setFiltro(e.target.value)}>
@@ -67,6 +77,10 @@ export default function MisCitasPage() {
       <TablaCitas
         citas={citasFiltradas}
         modo="lectura"
+        onEliminar={async (id) => {
+          const resultado = await eliminar(id)
+          setMensaje(resultado.ok ? 'La cita quedó cancelada.' : resultado.error)
+        }}
         mensajeVacio="Todavía no tienes solicitudes en esta vista."
       />
     </PlantillaAdmin>

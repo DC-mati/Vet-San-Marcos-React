@@ -23,7 +23,7 @@ const vacio = {
 export default function DuenoMascotasPage() {
   useTituloPagina('Mis mascotas')
   const { usuario } = useAuth()
-  const { mascotas, recargar, registrar, editar, desactivar } = useMascotas()
+  const { mascotas, cargando, errorCarga, recargar, registrar, editar, desactivar } = useMascotas()
   const [mostrarModal, setMostrarModal] = useState(false)
   const [editando, setEditando] = useState(null)
   const [datos, setDatos] = useState(vacio)
@@ -79,6 +79,8 @@ export default function DuenoMascotasPage() {
       descripcion="Registra las mascotas asociadas a tu cuenta para solicitar citas."
       enlaces={enlacesPanelDueno}
     >
+      {errorCarga && <Alert variant="warning">{errorCarga}</Alert>}
+      {cargando && <p className="text-secondary">Cargando mascotas...</p>}
       {mensaje && (
         <Alert variant="info" dismissible onClose={() => setMensaje('')}>
           {mensaje}

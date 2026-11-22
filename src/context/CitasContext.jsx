@@ -20,15 +20,21 @@ const CitasContext = createContext(null)
 export function CitasProvider({ children }) {
   const { usuario } = useAuth()
   const [citas, setCitas] = useState([])
+  const [cargando, setCargando] = useState(false)
+  const [errorCarga, setErrorCarga] = useState('')
 
   const recargar = useCallback(async () => {
     if (!usuario) {
       setCitas([])
+      setErrorCarga('')
       return { ok: true, citas: [] }
     }
 
+    setCargando(true)
     const resultado = await listarCitas()
     setCitas(resultado.citas || [])
+    setErrorCarga(resultado.ok ? '' : (resultado.error || 'No se pudieron cargar las citas.'))
+    setCargando(false)
     return resultado
   }, [usuario])
 
@@ -83,6 +89,8 @@ export function CitasProvider({ children }) {
   const valor = useMemo(
     () => ({
       citas,
+      cargando,
+      errorCarga,
       recargar,
       solicitar,
       cambiarEstado,
@@ -91,7 +99,7 @@ export function CitasProvider({ children }) {
       obtenerPorId,
       porCorreo,
     }),
-    [citas, recargar, solicitar, cambiarEstado, proponerHorario, eliminar, obtenerPorId, porCorreo],
+    [citas, cargando, errorCarga, recargar, solicitar, cambiarEstado, proponerHorario, eliminar, obtenerPorId, porCorreo],
   )
 
   return (

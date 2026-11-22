@@ -12,7 +12,7 @@ import { ESTADOS_CITA } from '../utils/estadosCita'
 
 export default function AdminCitasPage() {
   useTituloPagina('Admin citas')
-  const { citas, cambiarEstado, eliminar } = useCitas()
+  const { citas, cargando, errorCarga, cambiarEstado, eliminar } = useCitas()
   const [mensaje, setMensaje] = useState('')
   const [veterinarios, setVeterinarios] = useState([])
   const [veterinarioId, setVeterinarioId] = useState('')
@@ -32,6 +32,8 @@ export default function AdminCitasPage() {
 
   return (
     <PlantillaAdmin titulo="Gestión de citas" enlaces={enlacesAdmin}>
+      {errorCarga && <Alert variant="warning">{errorCarga}</Alert>}
+      {cargando && <p className="text-secondary">Cargando citas...</p>}
       {mensaje && (
         <Alert variant="info" dismissible onClose={() => setMensaje('')}>
           {mensaje}
