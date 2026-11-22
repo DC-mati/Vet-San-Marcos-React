@@ -52,10 +52,9 @@ export async function crearUsuarioAdmin(datos) {
   }
 }
 
-/**
- * El nombre viaja por PATCH y el rol por PUT.
- * Desactivar y reactivar usan su propia ruta.
- */
+// El nombre viaja por PATCH y el rol por PUT.
+// Desactivar y volver a activar usan su propia ruta.
+// React llama a Express y Express actualiza la fila en PostgreSQL.
 export async function actualizarUsuarioAdmin(usuario, datos) {
   const id = usuario.id
   const nombre = (datos.nombre || '').trim()

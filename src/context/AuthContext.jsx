@@ -19,6 +19,7 @@ import {
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
+  // Al recargar, leemos la sesión guardada y luego la confirmamos con la API.
   const [usuario, setUsuario] = useState(() => leerSesion())
 
   useEffect(() => {

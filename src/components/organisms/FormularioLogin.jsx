@@ -5,10 +5,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { resolverDestinoTrasLogin } from '../../utils/destinoLogin'
 
-/**
- * Inicia sesión con el correo y la contraseña registrados en la API.
- * El rol lo entrega el servidor dentro del JWT.
- */
+// Enviamos correo y contraseña a Express.
+// El servidor comprueba la clave y nos devuelve el rol dentro del JWT.
 export default function FormularioLogin() {
   const [correo, setCorreo] = useState('')
   const [clave, setClave] = useState('')
