@@ -35,16 +35,14 @@ function DashboardStats() {
   const metricas = useMemo(() => {
     const pendientes = citas.filter((c) => c.estado === 'Pendiente').length
     const confirmadas = citas.filter((c) => c.estado === 'Confirmada').length
-    const propuestas = citas.filter(
-      (c) => c.estado === 'Propuesta de horario',
-    ).length
+    const canceladas = citas.filter((c) => c.estado === 'Cancelada').length
 
     const categorias = new Set(servicios.map((s) => s.categoria))
 
     return {
       pendientes,
       confirmadas,
-      propuestas,
+      canceladas,
       categorias: categorias.size,
       usuarios: usuariosActivos,
     }
@@ -68,9 +66,9 @@ function DashboardStats() {
       </Col>
       <Col sm={6} xl={3}>
         <TarjetaMetricaPanel
-          titulo="Propuestas de horario"
-          valor={metricas.propuestas}
-          descripcion="Recepción sugirió otro horario"
+          titulo="Citas canceladas"
+          valor={metricas.canceladas}
+          descripcion="Historial conservado por la API"
         />
       </Col>
       <Col sm={6} xl={3}>

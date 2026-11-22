@@ -8,12 +8,11 @@ import { enlacesAdmin } from '../constants/navegacionPaneles'
 import { useCitas } from '../context/CitasContext'
 import { useTituloPagina } from '../hooks/useTitulodePagina'
 import { listarVeterinarios } from '../services/usuariosService'
-import { validarPropuestaHorario } from '../utils/citasEstados'
 import { ESTADOS_CITA } from '../utils/estadosCita'
 
 export default function AdminCitasPage() {
   useTituloPagina('Admin citas')
-  const { citas, cambiarEstado, proponerHorario, eliminar } = useCitas()
+  const { citas, cambiarEstado, eliminar } = useCitas()
   const [mensaje, setMensaje] = useState('')
   const [veterinarios, setVeterinarios] = useState([])
   const [veterinarioId, setVeterinarioId] = useState('')
@@ -67,14 +66,9 @@ export default function AdminCitasPage() {
           })
           setMensaje(resultado.ok ? 'Cita confirmada.' : resultado.error)
         }}
-        onProponer={async (id, fecha, hora) => {
-          const validacion = validarPropuestaHorario(fecha, hora)
-          if (!validacion.ok) {
-            setMensaje(validacion.error)
-            return
-          }
-          const resultado = await proponerHorario(id, fecha, hora)
-          setMensaje(resultado.ok ? 'Propuesta registrada.' : resultado.error)
+        onMarcarRealizada={async (id) => {
+          const resultado = await cambiarEstado(id, ESTADOS_CITA.realizada)
+          setMensaje(resultado.ok ? 'Atención marcada como realizada.' : resultado.error)
         }}
         onEliminar={async (id) => {
           const resultado = await eliminar(id)

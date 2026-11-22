@@ -26,7 +26,7 @@ export default function VeterinarioDashboardPage() {
   return (
     <PlantillaAdmin
       titulo="Panel veterinario"
-      descripcion="Agenda general de consultas programadas en la clínica."
+      descripcion="Citas que la API asignó a tu usuario."
       enlaces={enlacesVeterinario}
     >
       <Alert variant="secondary" className="small">
@@ -36,9 +36,9 @@ export default function VeterinarioDashboardPage() {
       <Row className="g-3 mb-4">
         <Col sm={4}>
           <TarjetaMetricaPanel
-            titulo="Citas en sistema"
+            titulo="Citas asignadas"
             valor={resumen.total}
-            descripcion="Todas las solicitudes registradas"
+            descripcion="Las que corresponden a tu usuario"
           />
         </Col>
         <Col sm={4}>

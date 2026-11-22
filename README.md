@@ -36,8 +36,7 @@ Rama de desarrollo integrada: [`RamaHana`](https://github.com/DC-mati/Vet-San-Ma
 ### Recepción
 
 - Panel de gestión de solicitudes
-- Confirmación de citas y cambio de estados
-- Propuesta de reprogramación de horario
+- Confirmación de citas con un veterinario y cancelación
 - Consulta de pacientes (mascotas registradas)
 - Filtros por fecha y estado en la agenda
 
@@ -146,6 +145,8 @@ npm run dev
 
 Abre en el navegador la URL que muestra Vite en consola (habitualmente `http://localhost:5173`).
 
+En desarrollo la base pública es `/`, así que se puede recargar `/dueno`, `/login` o un panel de administración. El build de GitHub Pages conserva `/Vet-San-Marcos-React/` y agrega `404.html` para esas mismas recargas.
+
 Build de producción y vista previa:
 
 ```bash
@@ -165,7 +166,7 @@ npm run lint
 
 La suite activa utiliza **Vitest**, **Testing Library** y el patrón **Arrange, Act, Assert** en español. Cada archivo `.test.js` o `.test.jsx` está junto al módulo que verifica.
 
-Objetivo actual: **10 pruebas** que cubren servicios críticos, utilidades y un flujo integrado de rutas.
+La suite cubre servicios, utilidades, el manejo de errores HTTP y que la agenda no ofrezca proponer un horario.
 
 ```bash
 npm run test:run
@@ -219,17 +220,9 @@ Registro basado en el historial de Git del repositorio. Los enlaces apuntan a co
 
 ---
 
-## Cuentas de demostración
+## Cuentas
 
-Contraseña común: `demo123`
-
-| Correo | Rol |
-|--------|-----|
-| admin@sanmarcos.cl | Administrador |
-| recepcion@sanmarcos.cl | Recepción |
-| veterinario@sanmarcos.cl | Veterinario |
-| tecnico@sanmarcos.cl | Técnico |
-| camila@correo.cl | Dueño (cliente) |
+El inicio de sesión usa las cuentas guardadas en PostgreSQL. La contraseña de la maqueta anterior no abre la API. Una sesión válida se conserva al recargar mientras el JWT no venza.
 
 ---
 
@@ -241,7 +234,9 @@ Copia `.env.example` a `.env` antes de `npm run dev`.
 
 Flujos conectados: registro, inicio de sesión, recuperación de sesión con `GET /api/auth/me`, cierre de sesión local, catálogo de servicios, mascotas, citas y usuarios de administración.
 
-El inventario y el blog siguen en el navegador porque la API no tiene esos recursos. La propuesta de horario tampoco existe en PostgreSQL: la pantalla avisa y ofrece confirmar o cancelar.
+El inventario y el blog siguen en el navegador porque la API no tiene esos recursos. La pantalla de citas no ofrece «Proponer horario»: ese estado no existe en PostgreSQL. Recepción y administración confirman con un veterinario o cancelan la cita.
+
+Los DTO traducen la respuesta de Express al estado de React. Un HTTP 409, por ejemplo un veterinario con el horario ocupado, se muestra con el texto que envía la API. La documentación del contrato está en Swagger, en `http://127.0.0.1:3000/api/docs`, cuando el backend de la rama `hana` está en marcha.
 
 ## Limitaciones técnicas
 

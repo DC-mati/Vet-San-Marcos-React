@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import Table from 'react-bootstrap/Table'
 import Button from 'react-bootstrap/Button'
-import Form from 'react-bootstrap/Form'
 import Modal from 'react-bootstrap/Modal'
-import Alert from 'react-bootstrap/Alert'
 import Card from 'react-bootstrap/Card'
 
 import EtiquetaEstadoCita from '../atoms/EtiquetaEstadoCita'
@@ -11,15 +9,12 @@ import { formatoPrecio } from '../../utils/formatoPrecio'
 import {
   puedeConfirmarCita,
   puedeMarcarRealizada,
-  puedeProponerHorario,
-  validarPropuestaHorario,
 } from '../../utils/citasEstados'
 
 export default function TablaCitas({
   citas,
   modo = 'lectura',
   onConfirmar,
-  onProponer,
   onEliminar,
   onMarcarRealizada,
   mensajeVacio = 'No hay citas registradas.',
@@ -41,7 +36,6 @@ export default function TablaCitas({
             cita={cita}
             modo={modo}
             onConfirmar={onConfirmar}
-            onProponer={onProponer}
             onEliminar={onEliminar}
             onMarcarRealizada={onMarcarRealizada}
           />
@@ -69,7 +63,6 @@ export default function TablaCitas({
                 cita={cita}
                 modo={modo}
                 onConfirmar={onConfirmar}
-                onProponer={onProponer}
               onEliminar={onEliminar}
               onMarcarRealizada={onMarcarRealizada}
             />
@@ -85,7 +78,6 @@ function TarjetaCitaMovil({
   cita,
   modo,
   onConfirmar,
-  onProponer,
   onEliminar,
   onMarcarRealizada,
 }) {
@@ -108,7 +100,6 @@ function TarjetaCitaMovil({
             cita={cita}
             modo={modo}
             onConfirmar={onConfirmar}
-            onProponer={onProponer}
             onEliminar={onEliminar}
             onMarcarRealizada={onMarcarRealizada}
           />
@@ -122,7 +113,6 @@ function FilaCitaAdmin({
   cita,
   modo,
   onConfirmar,
-  onProponer,
   onEliminar,
   onMarcarRealizada,
 }) {
@@ -148,11 +138,6 @@ function FilaCitaAdmin({
       )}
       <td>
         <EtiquetaEstadoCita estado={cita.estado} tipo={cita.tipo} />
-        {cita.propuestaFecha && (
-          <div className="small mt-1">
-            Propuesta: {cita.propuestaFecha} {cita.propuestaHora}
-          </div>
-        )}
       </td>
       {modo !== 'lectura' && (
         <td style={{ minWidth: 220 }}>
@@ -160,7 +145,6 @@ function FilaCitaAdmin({
             cita={cita}
             modo={modo}
             onConfirmar={onConfirmar}
-            onProponer={onProponer}
             onEliminar={onEliminar}
             onMarcarRealizada={onMarcarRealizada}
           />
@@ -174,28 +158,13 @@ function AccionesCita({
   cita,
   modo,
   onConfirmar,
-  onProponer,
   onEliminar,
   onMarcarRealizada,
 }) {
-  const [fechaPropuesta, setFechaPropuesta] = useState('')
-  const [horaPropuesta, setHoraPropuesta] = useState('')
-  const [errorPropuesta, setErrorPropuesta] = useState('')
   const [mostrarEliminar, setMostrarEliminar] = useState(false)
 
   const confirmarDisponible = puedeConfirmarCita(cita)
-  const proponerDisponible = puedeProponerHorario(cita)
   const realizarDisponible = puedeMarcarRealizada(cita)
-
-  const enviarPropuesta = () => {
-    const validacion = validarPropuestaHorario(fechaPropuesta, horaPropuesta)
-    if (!validacion.ok) {
-      setErrorPropuesta(validacion.error)
-      return
-    }
-    setErrorPropuesta('')
-    onProponer?.(cita.id, fechaPropuesta, horaPropuesta)
-  }
 
   return (
     <div className="d-flex flex-column gap-2">
@@ -217,35 +186,6 @@ function AccionesCita({
         >
           Marcar realizada
         </Button>
-      )}
-
-      {proponerDisponible && (
-        <>
-          <Form.Control
-            type="date"
-            size="sm"
-            value={fechaPropuesta}
-            onChange={(e) => setFechaPropuesta(e.target.value)}
-          />
-          <Form.Control
-            type="time"
-            size="sm"
-            value={horaPropuesta}
-            onChange={(e) => setHoraPropuesta(e.target.value)}
-          />
-          {errorPropuesta && (
-            <Alert variant="warning" className="py-1 px-2 small mb-0">
-              {errorPropuesta}
-            </Alert>
-          )}
-          <Button
-            size="sm"
-            variant="outline-primary"
-            onClick={enviarPropuesta}
-          >
-            Proponer horario
-          </Button>
-        </>
       )}
 
       {modo === 'admin' && (

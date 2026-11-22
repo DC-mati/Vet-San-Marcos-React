@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest'
+
+import { mensajeDeError } from './erroresApi'
+
+describe('mensajeDeError', () => {
+  it('muestra el texto de un conflicto 409', () => {
+    const error = {
+      response: {
+        status: 409,
+        data: { error: 'El veterinario ya tiene una cita en ese horario' },
+      },
+    }
+
+    expect(mensajeDeError(error)).toBe('El veterinario ya tiene una cita en ese horario')
+  })
+
+  it('explica una sesión vencida cuando la API no manda texto', () => {
+    const error = { response: { status: 401, data: {} } }
+    expect(mensajeDeError(error)).toBe('Debes iniciar sesión o tu sesión venció.')
+  })
+})

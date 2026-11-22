@@ -7,10 +7,7 @@ import Alert from 'react-bootstrap/Alert'
 import TablaCitas from './TablaCitas'
 import TarjetaMetricaPanel from '../molecules/TarjetaMetricaPanel'
 import { useCitas } from '../../context/CitasContext'
-import {
-  ordenarCitasRecepcion,
-  validarPropuestaHorario,
-} from '../../utils/citasEstados'
+import { ordenarCitasRecepcion } from '../../utils/citasEstados'
 import { ESTADOS_CITA } from '../../utils/estadosCita'
 import { citaEnFechaIso, fechaIsoHoy } from '../../utils/fechasCita'
 import { listarVeterinarios } from '../../services/usuariosService'
@@ -19,7 +16,7 @@ const FILTROS = [
   { valor: 'todas', etiqueta: 'Todas' },
   { valor: 'Pendiente', etiqueta: 'Pendientes' },
   { valor: 'Confirmada', etiqueta: 'Confirmadas' },
-  { valor: 'Propuesta de horario', etiqueta: 'Con propuesta' },
+  { valor: 'Cancelada', etiqueta: 'Canceladas' },
 ]
 
 /**
@@ -27,7 +24,7 @@ const FILTROS = [
  * Se reutiliza en el panel de recepcionista y en la vista admin /admin/recepcion.
  */
 export default function RecepcionContenido() {
-  const { citas, cambiarEstado, proponerHorario } = useCitas()
+  const { citas, cambiarEstado } = useCitas()
   const [filtro, setFiltro] = useState('todas')
   // Sin fecha inicial: se listan todas las solicitudes; el filtro por día es opcional.
   const [fechaAgenda, setFechaAgenda] = useState('')
@@ -55,7 +52,7 @@ export default function RecepcionContenido() {
     () => ({
       pendientes: citas.filter((c) => c.estado === 'Pendiente').length,
       confirmadas: citas.filter((c) => c.estado === 'Confirmada').length,
-      propuestas: citas.filter((c) => c.estado === ESTADOS_CITA.propuesta).length,
+      canceladas: citas.filter((c) => c.estado === ESTADOS_CITA.cancelada).length,
       hoy: citas.filter((c) => citaEnFechaIso(c, fechaIsoHoy())).length,
     }),
     [citas],
@@ -86,17 +83,6 @@ export default function RecepcionContenido() {
     )
   }
 
-  const proponer = async (id, fecha, hora) => {
-    const validacion = validarPropuestaHorario(fecha, hora)
-    if (!validacion.ok) {
-      setMensaje(validacion.error)
-      return
-    }
-
-    const resultado = await proponerHorario(id, fecha, hora)
-    setMensaje(resultado.ok ? 'Propuesta de horario registrada.' : resultado.error)
-  }
-
   return (
     <>
       {mensaje && (
@@ -117,7 +103,7 @@ export default function RecepcionContenido() {
           <TarjetaMetricaPanel
             titulo="Solicitudes pendientes"
             valor={resumen.pendientes}
-            descripcion="Requieren confirmación o propuesta"
+            descripcion="Requieren confirmación con un veterinario"
           />
         </Col>
         <Col md={3}>
@@ -129,9 +115,9 @@ export default function RecepcionContenido() {
         </Col>
         <Col md={3}>
           <TarjetaMetricaPanel
-            titulo="Propuestas de horario"
-            valor={resumen.propuestas}
-            descripcion="Esperan respuesta del dueño"
+            titulo="Citas canceladas"
+            valor={resumen.canceladas}
+            descripcion="El historial se conserva"
           />
         </Col>
       </Row>
@@ -175,6 +161,8 @@ export default function RecepcionContenido() {
         </Form.Select>
         <Form.Text muted>
           La API exige un veterinario activo para pasar una cita a confirmada.
+          No hay propuesta de horario: se confirma o se cancela.
+          Recepción no marca la cita como realizada.
         </Form.Text>
       </Form.Group>
 
@@ -193,13 +181,6 @@ export default function RecepcionContenido() {
         citas={citasVisibles}
         modo="recepcion"
         onConfirmar={confirmar}
-        onProponer={proponer}
-        onMarcarRealizada={async (id) => {
-          const resultado = await cambiarEstado(id, ESTADOS_CITA.realizada)
-          setMensaje(
-            resultado.ok ? 'Atención marcada como realizada.' : resultado.error,
-          )
-        }}
         mensajeVacio="No hay citas con el filtro seleccionado."
       />
     </>
