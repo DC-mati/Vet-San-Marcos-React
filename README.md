@@ -6,9 +6,21 @@
 
 Aplicación web para la gestión de servicios veterinarios, mascotas y solicitudes de citas. Desarrollada con React, Vite y Bootstrap, ofrece una experiencia responsive y espacios de trabajo organizados según el rol de cada usuario.
 
-Repositorio: [Vet-San-Marcos-React](https://github.com/DC-mati/Vet-San-Marcos-React)  
-Rama principal de entrega: [`main`](https://github.com/DC-mati/Vet-San-Marcos-React/tree/main)  
-Rama de desarrollo integrada: [`RamaHana`](https://github.com/DC-mati/Vet-San-Marcos-React/tree/RamaHana)
+Repositorio de esta entrega: [Vet-San-Marcos-React](https://github.com/hanaeruu/Vet-San-Marcos-React)  
+Rama con la API real: [`hana`](https://github.com/hanaeruu/Vet-San-Marcos-React/tree/hana)  
+Backend: [Vet-San-Marcos-Backend](https://github.com/hanaeruu/Vet-San-Marcos-Backend/tree/hana)
+
+La rama `main` de este repositorio conserva la interfaz anterior. La demostración de la Evaluación Parcial 3 usa `hana`.
+
+React, Express y Swagger ya están publicados con Nginx en la EC2. PostgreSQL está en Amazon RDS. La dirección pública depende del laboratorio:
+
+| Uso | Dirección |
+|---|---|
+| Frontend | `http://IP_PUBLICA_EC2/` |
+| API | `http://IP_PUBLICA_EC2/api` |
+| Swagger | `http://IP_PUBLICA_EC2/api/docs/` |
+
+`IP_PUBLICA_EC2` es la IP que muestra AWS Academy. Cambia si el laboratorio se reinicia. El laboratorio tiene que estar encendido. Nginx sirve el frontend y systemd inicia Express. La publicación es HTTP temporal: no cifra credenciales y no debe usarse con cuentas o datos sensibles.
 
 ---
 
@@ -54,7 +66,7 @@ Rama de desarrollo integrada: [`RamaHana`](https://github.com/DC-mati/Vet-San-Ma
 
 - Dashboard con métricas del sistema
 - CRUD de servicios del catálogo
-- Gestión de usuarios (cuentas demo y registradas)
+- Gestión de usuarios registrados en PostgreSQL
 - Gestión de citas
 - Inventario de medicamentos con alertas de stock bajo
 - Acceso a recepción desde el panel admin (`/admin/recepcion`)
@@ -96,7 +108,7 @@ Otros directorios relevantes:
 
 | Carpeta | Rol |
 |---------|-----|
-| `src/data/` | Datos iniciales del catálogo (servicios, citas demo) |
+| `src/data/` | Textos locales del blog. El catálogo y las citas salen de la API |
 | `src/services/` | Lógica CRUD y reglas de negocio sin JSX |
 | `src/context/` | Proveedores de estado global |
 | `src/utils/` | Validaciones, fechas, precios y helpers |
@@ -128,9 +140,10 @@ public/          # Favicon e íconos estáticos
 Requisitos: **Node.js 20.19+** o **22.12+** (compatible con Vite 8, según la [documentación oficial de Vite](https://vite.dev/guide/#)) y **npm**.
 
 ```bash
-git clone -b main https://github.com/DC-mati/Vet-San-Marcos-React.git
+git clone -b hana https://github.com/hanaeruu/Vet-San-Marcos-React.git
 cd Vet-San-Marcos-React
-npm install
+npm ci
+copy .env.example .env
 ```
 
 ---
@@ -145,14 +158,17 @@ npm run dev
 
 Abre en el navegador la URL que muestra Vite en consola (habitualmente `http://localhost:5173`).
 
-En desarrollo la base pública es `/`, así que se puede recargar `/dueno`, `/login` o un panel de administración. El build de GitHub Pages conserva `/Vet-San-Marcos-React/` y agrega `404.html` para esas mismas recargas.
+En desarrollo la aplicación vive en `http://localhost:5173/` y se puede recargar `/dueno`, `/login` o un panel. El build de producción usa la raíz `/`. Nginx entrega `index.html` cuando el navegador recarga una ruta de React.
 
-Build de producción y vista previa:
+Para generar el build que Nginx publica, Axios debe llamar a `/api`. En PowerShell:
 
-```bash
+```powershell
+$env:VITE_API_BASE_URL='/api'
 npm run build
 npm run preview
 ```
+
+En bash: `VITE_API_BASE_URL=/api npm run build`. El `.env` de desarrollo puede seguir apuntando al túnel y no se modifica con este comando.
 
 Lint:
 
@@ -188,7 +204,7 @@ El informe HTML de cobertura se genera en `coverage/` (excluido de Git). No se p
 
 ## Bitácora de desarrollo
 
-Registro basado en el historial de Git del repositorio. Los enlaces apuntan a commits reales en GitHub.
+Registro del trabajo anterior. Los enlaces apuntan al repositorio histórico. La entrega actual se clona desde `hanaeruu`, rama `hana`.
 
 | Fecha | Responsable | Actividad realizada | Evidencia |
 |-------|-------------|---------------------|-----------|
@@ -228,7 +244,7 @@ El inicio de sesión usa las cuentas guardadas en PostgreSQL. La contraseña de 
 
 ## Conexión con la API
 
-El frontend habla con el backend real mediante Axios. La base queda en `VITE_API_BASE_URL` (por defecto `http://127.0.0.1:3000/api`, el túnel hacia EC2).
+El frontend habla con el backend real mediante Axios. En Windows, `VITE_API_BASE_URL` apunta a `http://127.0.0.1:3001/api`. El puerto 3000 de Windows no se usa. El build que Nginx ya sirve usa `/api`.
 
 Copia `.env.example` a `.env` antes de `npm run dev`.
 
@@ -236,10 +252,23 @@ Flujos conectados: registro, inicio de sesión, recuperación de sesión con `GE
 
 El inventario y el blog siguen en el navegador porque la API no tiene esos recursos. La pantalla de citas no ofrece «Proponer horario»: ese estado no existe en PostgreSQL. Recepción y administración confirman con un veterinario o cancelan la cita.
 
-Los DTO traducen la respuesta de Express al estado de React. Un HTTP 409, por ejemplo un veterinario con el horario ocupado, se muestra con el texto que envía la API. La documentación del contrato está en Swagger, en `http://127.0.0.1:3000/api/docs`, cuando el backend de la rama `hana` está en marcha.
+Los DTO traducen la respuesta de Express al estado de React. Un HTTP 409, por ejemplo un veterinario con el horario ocupado, se muestra con el texto que envía la API. Swagger se abre en `/api/docs/` del mismo host. En público es `http://IP_PUBLICA_EC2/api/docs/`. Por el túnel de desarrollo es `http://127.0.0.1:3001/api/docs/`.
+
+## Direcciones
+
+| Uso | Dirección |
+|---|---|
+| Frontend público | `http://IP_PUBLICA_EC2/` |
+| API pública | `http://IP_PUBLICA_EC2/api` |
+| Swagger público | `http://IP_PUBLICA_EC2/api/docs/` |
+| React en desarrollo | `http://localhost:5173/` |
+| API por el túnel | `http://127.0.0.1:3001/api` |
+
+La IP pública la muestra AWS Academy y cambia al reiniciar el laboratorio. Si el laboratorio está apagado, esas direcciones no responden. HTTP no cifra las credenciales.
 
 ## Limitaciones técnicas
 
+- La publicación pública es HTTP temporal. No cifra contraseñas ni el JWT.
 - El inventario de medicamentos no tiene endpoint.
 - No hay pagos en línea ni notificaciones por correo o SMS.
 - Para editar mascotas, RDS debe conceder `UPDATE` sobre `mascotas` a la cuenta de la aplicación.

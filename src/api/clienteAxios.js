@@ -3,7 +3,8 @@ import axios from 'axios'
 import { mensajeDeError } from './erroresApi'
 import { leerTokenVigente, limpiarSesion } from './sesion'
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3000/api'
+// En desarrollo, .env apunta al túnel SSH. En el build de EC2 se usa /api.
+const baseURL = import.meta.env.VITE_API_BASE_URL || '/api'
 
 const clienteAxios = axios.create({
   baseURL,
