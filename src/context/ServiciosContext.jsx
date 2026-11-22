@@ -2,76 +2,108 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react'
 
+import { useAuth } from './AuthContext'
 import {
   actualizarServicio,
-  buscarServicios,
+  buscarEnLista,
+  categoriasDe,
   crearServicio,
   eliminarServicio,
-  filtrarServiciosPorCategoria,
-  obtenerCategorias,
-  obtenerServicioPorCodigo,
-  obtenerTodosServicios,
+  filtrarPorCategoria,
+  listarServicios,
 } from '../services/serviciosService'
 
 const ServiciosContext = createContext(null)
 
 export function ServiciosProvider({ children }) {
-  const [servicios, setServicios] = useState(() => obtenerTodosServicios())
+  const { usuario } = useAuth()
+  const [servicios, setServicios] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [errorCarga, setErrorCarga] = useState('')
 
-  const recargar = useCallback(() => {
-    setServicios(obtenerTodosServicios())
+  const recargar = useCallback(async () => {
+    setCargando(true)
+    const resultado = await listarServicios()
+    setServicios(resultado.servicios || [])
+    setErrorCarga(resultado.ok ? '' : resultado.error)
+    setCargando(false)
+    return resultado
   }, [])
 
-  const agregar = useCallback(
-    (datos) => {
-      const resultado = crearServicio(datos)
-      if (resultado.ok) {
-        recargar()
-      }
-      return resultado
-    },
-    [recargar],
+  useEffect(() => {
+    recargar()
+  }, [recargar, usuario?.id, usuario?.rol])
+
+  const agregar = useCallback(async (datos) => {
+    const resultado = await crearServicio(datos)
+    if (resultado.ok) {
+      await recargar()
+    }
+    return resultado
+  }, [recargar])
+
+  const editar = useCallback(async (codigo, datos) => {
+    const resultado = await actualizarServicio(codigo, datos)
+    if (resultado.ok) {
+      await recargar()
+    }
+    return resultado
+  }, [recargar])
+
+  const eliminar = useCallback(async (codigo) => {
+    const resultado = await eliminarServicio(codigo)
+    if (resultado.ok) {
+      await recargar()
+    }
+    return resultado
+  }, [recargar])
+
+  const buscar = useCallback(
+    (termino) => buscarEnLista(servicios, termino),
+    [servicios],
   )
 
-  const editar = useCallback(
-    (codigo, datos) => {
-      const resultado = actualizarServicio(codigo, datos)
-      if (resultado.ok) {
-        recargar()
-      }
-      return resultado
-    },
-    [recargar],
+  const filtrarCategoria = useCallback(
+    (categoria) => filtrarPorCategoria(servicios, categoria),
+    [servicios],
   )
 
-  const eliminar = useCallback(
-    (codigo) => {
-      const resultado = eliminarServicio(codigo)
-      if (resultado.ok) {
-        recargar()
-      }
-      return resultado
-    },
-    [recargar],
+  const obtenerPorCodigo = useCallback(
+    (codigo) => servicios.find((servicio) => servicio.codigo === codigo || servicio.id === codigo) || null,
+    [servicios],
   )
 
   const valor = useMemo(
     () => ({
       servicios,
-      categorias: obtenerCategorias(),
+      categorias: categoriasDe(servicios),
+      cargando,
+      errorCarga,
       recargar,
       agregar,
       editar,
       eliminar,
-      buscar: buscarServicios,
-      filtrarCategoria: filtrarServiciosPorCategoria,
-      obtenerPorCodigo: obtenerServicioPorCodigo,
+      buscar,
+      filtrarCategoria,
+      obtenerPorCodigo,
     }),
-    [servicios, recargar, agregar, editar, eliminar],
+    [
+      servicios,
+      cargando,
+      errorCarga,
+      recargar,
+      agregar,
+      editar,
+      eliminar,
+      buscar,
+      filtrarCategoria,
+      obtenerPorCodigo,
+    ],
   )
 
   return (

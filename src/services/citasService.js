@@ -1,86 +1,25 @@
-import { citasIniciales } from '../data/catalogoInicial'
-import { CLAVES, guardarLista, leerLista } from '../utils/storage'
-import { ESTADOS_CITA, tipoVisualPorEstado } from '../utils/estadosCita'
+import clienteAxios from '../api/clienteAxios'
+import { mensajeDeError } from '../api/erroresApi'
+import {
+  citaDesdeApi,
+  estadoApiDesdeVisible,
+  fechaHoraLocalAIso,
+} from '../dto/citaDto'
+import { crearMascota } from './mascotasService'
+import { ESTADOS_CITA } from '../utils/estadosCita'
 import { validarFechaCita } from '../utils/validaciones'
-import { generarIdUnico } from '../utils/idUnico'
-import { crearMascota, obtenerMascotaPorId } from './mascotasService'
-import { obtenerServicioPorCodigo } from './serviciosService'
 
-/**
- * Añade correoDueno si un registro antiguo solo tenía el campo correo.
- * No borra citas, solo completa datos faltantes.
- */
-function migrarCompatibilidadCitas(lista) {
-  let cambio = false
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-  const normalizada = lista.map((cita) => {
-    let item = { ...cita }
-
-    if (!item.correoDueno && item.correo) {
-      cambio = true
-      item = { ...item, correoDueno: item.correo }
-    }
-
-    if (!item.tutorCorreo && item.correoDueno) {
-      cambio = true
-      item = { ...item, tutorCorreo: item.correoDueno }
-    }
-
-    if (!item.mascotaId) {
-      item = { ...item, mascotaId: item.mascotaId || '' }
-    }
-
-    return item
-  })
-
-  if (cambio) {
-    guardarLista(CLAVES.citas, normalizada)
-  }
-
-  return normalizada
-}
-
-function asegurarCitas() {
-  const actuales = leerLista(CLAVES.citas, null)
-  if (!actuales) {
-    guardarLista(CLAVES.citas, citasIniciales)
-    return [...citasIniciales]
-  }
-  return migrarCompatibilidadCitas(actuales)
-}
-
-/** Evita dos solicitudes idénticas pendientes del mismo dueño. */
-function esSolicitudDuplicada(datos, lista) {
-  const correo = (datos.correo || datos.tutorCorreo || '').trim().toLowerCase()
-  const mascotaId = (datos.mascotaId || '').trim()
-  const codigo = (datos.codigoServicio || '').trim()
-
-  return lista.some(
-    (c) =>
-      c.estado === ESTADOS_CITA.pendiente
-      && (c.correoDueno || c.tutorCorreo || '').toLowerCase() === correo
-      && (c.mascotaId || '') === mascotaId
-      && c.fecha === datos.fecha
-      && c.hora === datos.hora
-      && (c.codigoServicio || '') === codigo,
-  )
+function fallo(error) {
+  return { ok: false, error: error?.mensajeUsuario || mensajeDeError(error) }
 }
 
 /**
- * Valida datos mínimos antes de crear una cita nueva.
- * Devuelve { ok, error, correo, servicio, mascotaId }.
+ * Revisa los datos del formulario antes de llamar a la API.
+ * El servicio se identifica con el id que devuelve PostgreSQL.
  */
 export function validarDatosNuevaCita(datos) {
-  const correo = (datos.correo || datos.tutorCorreo || '').trim().toLowerCase()
-
-  if (!correo) {
-    return { ok: false, error: 'Indica el correo del dueño.' }
-  }
-
-  if (!(datos.nombreDueno || '').trim()) {
-    return { ok: false, error: 'Indica el nombre del dueño.' }
-  }
-
   const errorFecha = validarFechaCita(datos.fecha)
   if (errorFecha) {
     return { ok: false, error: errorFecha }
@@ -90,14 +29,9 @@ export function validarDatosNuevaCita(datos) {
     return { ok: false, error: 'Indica la hora de la cita.' }
   }
 
-  const codigo = (datos.codigoServicio || '').trim()
-  if (!codigo) {
+  const servicioId = (datos.codigoServicio || datos.servicioId || '').trim()
+  if (!UUID.test(servicioId)) {
     return { ok: false, error: 'Selecciona un servicio válido.' }
-  }
-
-  const servicio = obtenerServicioPorCodigo(codigo)
-  if (!servicio) {
-    return { ok: false, error: 'El servicio no existe en el catálogo.' }
   }
 
   const mascotaId = (datos.mascotaId || '').trim()
@@ -108,158 +42,102 @@ export function validarDatosNuevaCita(datos) {
     }
   }
 
+  if (mascotaId && !UUID.test(mascotaId)) {
+    return { ok: false, error: 'La mascota seleccionada no es válida.' }
+  }
+
   if (datos.registrarMascotaEnFlujo && !(datos.nombreMascota || '').trim()) {
     return { ok: false, error: 'Indica el nombre de la mascota a registrar.' }
   }
 
-  return {
-    ok: true,
-    correo,
-    servicio,
-    mascotaId,
+  const fechaHora = fechaHoraLocalAIso(datos.fecha, datos.hora)
+  if (!fechaHora || new Date(fechaHora).getTime() <= Date.now()) {
+    return { ok: false, error: 'La fecha y hora de la cita deben ser futuras.' }
+  }
+
+  return { ok: true, servicioId, mascotaId, fechaHora }
+}
+
+export async function listarCitas() {
+  try {
+    const { data } = await clienteAxios.get('/citas')
+    const filas = Array.isArray(data) ? data : []
+    return { ok: true, citas: filas.map(citaDesdeApi) }
+  } catch (error) {
+    return { ...fallo(error), citas: [] }
   }
 }
 
-/** Lista todas las citas. */
-export function obtenerTodasCitas() {
-  return asegurarCitas()
-}
-
-/** Obtiene una cita por id. */
-export function obtenerCitaPorId(id) {
-  return obtenerTodasCitas().find((c) => c.id === id) || null
-}
-
-/** Citas filtradas por correo del dueño (solicitudes propias). */
-export function obtenerCitasPorCorreo(correo) {
-  const texto = (correo || '').trim().toLowerCase()
-  return obtenerTodasCitas().filter(
-    (c) => (c.correoDueno || c.tutorCorreo || '').toLowerCase() === texto,
-  )
-}
-
-/**
- * Crea una solicitud de cita en estado Pendiente.
- * Exige mascota activa del dueño en citas nuevas.
- */
-export function crearCita(datos) {
-  const payload = { ...datos }
-
-  const validacion = validarDatosNuevaCita(payload)
+export async function crearCita(datos) {
+  const validacion = validarDatosNuevaCita(datos)
   if (!validacion.ok) {
     return validacion
   }
 
-  if (!payload.mascotaId && payload.registrarMascotaEnFlujo) {
-    const registro = crearMascota({
-      nombre: payload.nombreMascota,
-      especie: payload.especie,
-      tutorCorreo: validacion.correo,
+  let mascotaId = validacion.mascotaId
+
+  if (!mascotaId && datos.registrarMascotaEnFlujo) {
+    const registro = await crearMascota({
+      nombre: datos.nombreMascota,
+      especie: datos.especie,
+      raza: datos.raza,
     })
 
     if (!registro.ok) {
       return registro
     }
 
-    payload.mascotaId = registro.mascota.id
-    payload.nombreMascota = registro.mascota.nombre
-    payload.especie = registro.mascota.especie
+    mascotaId = registro.mascota.id
   }
 
-  const mascota = obtenerMascotaPorId(validacion.mascotaId || payload.mascotaId)
-  if (!mascota || mascota.activo === false) {
+  const notas = [
+    (datos.observaciones || datos.motivo || '').trim(),
+    datos.fueraHorario ? 'El dueño indicó que la solicitud es fuera de horario.' : '',
+  ].filter(Boolean)
+
+  try {
+    const { data } = await clienteAxios.post('/citas', {
+      mascotaId,
+      servicioId: validacion.servicioId,
+      fechaHora: validacion.fechaHora,
+      motivo: notas.join(' ') || undefined,
+    })
+
+    return { ok: true, cita: citaDesdeApi(data) }
+  } catch (error) {
+    return fallo(error)
+  }
+}
+
+export async function cambiarEstadoCita(id, estadoVisible, extras = {}) {
+  if (estadoVisible === ESTADOS_CITA.propuesta) {
     return {
       ok: false,
-      error: 'La mascota no está activa o no existe.',
+      error: 'La API no guarda propuestas de horario. Confirma la cita con un veterinario o cancélala.',
     }
   }
 
-  if ((mascota.tutorCorreo || '').toLowerCase() !== validacion.correo) {
-    return {
-      ok: false,
-      error: 'La mascota no pertenece a esta cuenta.',
-    }
+  const estado = estadoApiDesdeVisible(estadoVisible)
+  if (!estado || estado === 'pendiente') {
+    return { ok: false, error: 'Ese cambio de estado no está permitido.' }
   }
 
-  const listaActual = obtenerTodasCitas()
-  if (esSolicitudDuplicada(payload, listaActual)) {
-    return {
-      ok: false,
-      error: 'Ya enviaste esta solicitud. Revisa Mis citas.',
-    }
+  const cuerpo = { estado }
+  if (extras.veterinarioId) {
+    cuerpo.veterinarioId = extras.veterinarioId
   }
 
-  const servicio = validacion.servicio
-  const estadoInicial = ESTADOS_CITA.pendiente
-
-  const nueva = {
-    id: generarIdUnico('c'),
-    fecha: payload.fecha,
-    hora: payload.hora,
-    pacienteId: payload.pacienteId || '',
-    nombreMascota: payload.nombreMascota || mascota.nombre,
-    especie: payload.especie || mascota.especie,
-    codigoServicio: servicio.codigo,
-    servicio: payload.nombreServicio || servicio.nombre,
-    correoDueno: validacion.correo,
-    tutorCorreo: validacion.correo,
-    mascotaId: mascota.id,
-    motivo: (payload.observaciones || '').trim(),
-    nombreDueno: payload.nombreDueno,
-    telefono: payload.telefono || '',
-    observaciones: payload.observaciones || '',
-    fueraHorario: Boolean(payload.fueraHorario),
-    precioEstimado: Number(payload.precioEstimado) || Number(servicio.precio) || 0,
-    estado: estadoInicial,
-    tipo: tipoVisualPorEstado(estadoInicial),
-    propuestaFecha: '',
-    propuestaHora: '',
+  try {
+    const { data } = await clienteAxios.patch(`/citas/${id}/estado`, cuerpo)
+    return { ok: true, cita: citaDesdeApi(data.cita || data) }
+  } catch (error) {
+    return fallo(error)
   }
-
-  const lista = [...listaActual, nueva]
-  guardarLista(CLAVES.citas, lista)
-  return { ok: true, cita: nueva }
 }
 
-/** Cambia el estado de una cita (recepción / admin). */
-export function actualizarEstadoCita(id, estado, extras = {}) {
-  const lista = obtenerTodasCitas()
-  const indice = lista.findIndex((c) => c.id === id)
-
-  if (indice === -1) {
-    return { ok: false, error: 'Cita no encontrada.' }
-  }
-
-  const actualizada = {
-    ...lista[indice],
-    ...extras,
-    estado,
-    tipo: tipoVisualPorEstado(estado) || lista[indice].tipo,
-  }
-
-  const copia = [...lista]
-  copia[indice] = actualizada
-  guardarLista(CLAVES.citas, copia)
-  return { ok: true, cita: actualizada }
-}
-
-/** Recepción propone otra fecha u hora. */
-export function proponerHorarioCita(id, propuestaFecha, propuestaHora) {
-  return actualizarEstadoCita(id, ESTADOS_CITA.propuesta, {
-    propuestaFecha,
-    propuestaHora,
-  })
-}
-
-/** Elimina una cita (administración). */
-export function eliminarCita(id) {
-  const lista = obtenerTodasCitas()
-  const filtrada = lista.filter((c) => c.id !== id)
-
-  if (filtrada.length === lista.length) {
-    return { ok: false, error: 'Cita no encontrada.' }
-  }
-
-  guardarLista(CLAVES.citas, filtrada)
-  return { ok: true }
+/**
+ * No hay DELETE de citas. Cancelar es la operación real y conserva el historial.
+ */
+export async function cancelarCita(id) {
+  return cambiarEstadoCita(id, ESTADOS_CITA.cancelada)
 }

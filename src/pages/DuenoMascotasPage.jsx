@@ -55,14 +55,14 @@ export default function DuenoMascotasPage() {
     setMostrarModal(true)
   }
 
-  const guardar = (evento) => {
+  const guardar = async (evento) => {
     evento.preventDefault()
     setMensaje('')
 
     const payload = { ...datos, tutorCorreo: usuario.correo }
     const resultado = editando
-      ? editar(editando.id, payload, usuario.correo)
-      : registrar(payload)
+      ? await editar(editando.id, payload, usuario.correo)
+      : await registrar(payload)
 
     if (!resultado.ok) {
       setMensaje(resultado.error)
@@ -199,10 +199,10 @@ export default function DuenoMascotasPage() {
           </Button>
           <Button
             variant="danger"
-            onClick={() => {
-              desactivar(confirmarId, usuario.correo)
+            onClick={async () => {
+              const resultado = await desactivar(confirmarId, usuario.correo)
               setConfirmarId(null)
-              setMensaje('Mascota desactivada.')
+              setMensaje(resultado.ok ? 'Mascota desactivada.' : resultado.error)
             }}
           >
             Sí, desactivar

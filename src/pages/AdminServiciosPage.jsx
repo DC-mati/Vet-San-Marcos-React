@@ -29,10 +29,10 @@ export default function AdminServiciosPage() {
     setMostrarModal(true)
   }
 
-  const guardar = (datos) => {
+  const guardar = async (datos) => {
     const resultado = editando
-      ? editar(editando.codigo, datos)
-      : agregar(datos)
+      ? await editar(editando.codigo, datos)
+      : await agregar(datos)
 
     setFeedback(resultado.ok ? 'Guardado correctamente.' : resultado.error)
     if (resultado.ok) {
@@ -56,20 +56,20 @@ export default function AdminServiciosPage() {
         <Table striped hover>
           <thead>
             <tr>
-              <th>Código</th>
               <th>Nombre</th>
-              <th>Categoría</th>
+              <th>Duración</th>
               <th>Precio</th>
+              <th>Estado</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {servicios.map((s) => (
               <tr key={s.codigo}>
-                <td>{s.codigo}</td>
                 <td>{s.nombre}</td>
-                <td>{s.categoria}</td>
+                <td>{s.duracion}</td>
                 <td>{formatoPrecio(s.precio)}</td>
+                <td>{s.activo === false ? 'Inactivo' : 'Activo'}</td>
                 <td className="text-end">
                   <Button
                     size="sm"
@@ -98,8 +98,7 @@ export default function AdminServiciosPage() {
           <Modal.Title>Eliminar servicio</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          ¿Eliminar el servicio {eliminarCodigo}? Esta acción quita el registro
-          del catálogo local.
+          ¿Eliminar este servicio? Si ya tiene citas, la API pedirá desactivarlo.
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setEliminarCodigo(null)}>
@@ -107,8 +106,8 @@ export default function AdminServiciosPage() {
           </Button>
           <Button
             variant="danger"
-            onClick={() => {
-              const resultado = eliminar(eliminarCodigo)
+            onClick={async () => {
+              const resultado = await eliminar(eliminarCodigo)
               setFeedback(
                 resultado.ok ? 'Servicio eliminado.' : resultado.error,
               )

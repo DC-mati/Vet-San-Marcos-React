@@ -8,7 +8,6 @@ import { useServicios } from '../../context/ServiciosContext'
 import { useCitas } from '../../context/CitasContext'
 import { useAuth } from '../../context/AuthContext'
 import { useMascotas } from '../../context/MascotasContext'
-import { correoYaRegistrado } from '../../services/authService'
 import { validarDatosNuevaCita } from '../../services/citasService'
 import {
   calcularPrecioUrgencia,
@@ -170,12 +169,6 @@ export default function FormularioSolicitudCita({
     datosRef.current = actuales
     setDatos(actuales)
     setPaso(2)
-
-    if (!dueñoAutenticado && validarEmail(actuales.correo)) {
-      setCuentaExistente(correoYaRegistrado(actuales.correo))
-    } else if (!dueñoAutenticado) {
-      setCuentaExistente(false)
-    }
   }
 
   const volverEtapaUno = () => {
@@ -184,12 +177,12 @@ export default function FormularioSolicitudCita({
     setErrores({})
   }
 
-  const iniciarSesionEnFlujo = (evento) => {
+  const iniciarSesionEnFlujo = async (evento) => {
     evento.preventDefault()
     setMensaje('')
     setErrores({})
 
-    const resultado = login(datos.correo, claveLogin)
+    const resultado = await login(datos.correo, claveLogin)
     if (!resultado.ok) {
       setErrores({ claveLogin: resultado.error })
       return
@@ -205,12 +198,12 @@ export default function FormularioSolicitudCita({
       nombreDueno: resultado.usuario.nombre || prev.nombreDueno,
       correo: resultado.usuario.correo,
     }))
-    recargar(resultado.usuario.correo)
+    await recargar(resultado.usuario.correo)
     setCuentaExistente(true)
     setClaveLogin('')
   }
 
-  const confirmarSolicitud = () => {
+  const confirmarSolicitud = async () => {
     if (enviando) {
       return
     }
@@ -222,10 +215,10 @@ export default function FormularioSolicitudCita({
     try {
       const actuales = datosRef.current
       const datosConfirmacion =
-        dueñoAutenticado && usuario
+        usuario?.rol === 'cliente'
           ? {
               ...actuales,
-              correo: actuales.correo || usuario.correo,
+              correo: usuario.correo,
               nombreDueno: actuales.nombreDueno || usuario.nombre || '',
             }
           : actuales
@@ -243,24 +236,21 @@ export default function FormularioSolicitudCita({
 
       const nuevosErrores = validarSolicitudCita(datosConfirmacion)
 
-      if (!dueñoAutenticado) {
+      const sesionCliente =
+        usuario?.rol === 'cliente'
+        && usuario.correo === (datosConfirmacion.correo || usuario.correo).trim().toLowerCase()
+
+      if (!dueñoAutenticado && !sesionCliente) {
         if (!validarEmail(datos.correo)) {
           nuevosErrores.correo = 'Escribe un correo válido.'
         }
 
-        const existe = correoYaRegistrado(datos.correo)
-        setCuentaExistente(existe)
-
-        if (existe) {
-          if (!usuario || usuario.correo !== datos.correo.trim().toLowerCase()) {
-            nuevosErrores.general =
-              'Inicia sesión con este correo para confirmar la solicitud.'
-            setErrores(nuevosErrores)
-            return
-          }
+        if (cuentaExistente) {
+          nuevosErrores.general =
+            'Inicia sesión con este correo para confirmar la solicitud.'
         } else {
-          if (clave.length < 6) {
-            nuevosErrores.clave = 'La contraseña debe tener al menos 6 caracteres.'
+          if (clave.length < 8) {
+            nuevosErrores.clave = 'La contraseña debe tener al menos 8 caracteres.'
           }
           if (clave !== confirmarClave) {
             nuevosErrores.confirmarClave = 'Las contraseñas no coinciden.'
@@ -304,14 +294,19 @@ export default function FormularioSolicitudCita({
         return
       }
 
-      if (!dueñoAutenticado && !correoYaRegistrado(datos.correo)) {
-        const registro = registroYLogin({
+      const yaEsCliente = usuario?.rol === 'cliente'
+
+      if (!dueñoAutenticado && !yaEsCliente && !cuentaExistente) {
+        const registro = await registroYLogin({
           nombre: datos.nombreDueno,
           correo: datos.correo,
           clave,
         })
 
         if (!registro.ok) {
+          if (/registrad/i.test(registro.error || '')) {
+            setCuentaExistente(true)
+          }
           setMensaje(registro.error)
           return
         }
@@ -321,7 +316,7 @@ export default function FormularioSolicitudCita({
         payload.nombreDueno = registro.usuario.nombre || payload.nombreDueno
       }
 
-      const resultado = solicitar(payload)
+      const resultado = await solicitar(payload)
 
       if (resultado.ok) {
         onExito?.(resultado.cita)
@@ -541,12 +536,6 @@ export default function FormularioSolicitudCita({
                 actualizarCampo('correo', e.target.value)
                 setCuentaExistente(false)
               }}
-              onBlur={(e) => {
-                const correo = e.target.value
-                if (validarEmail(correo)) {
-                  setCuentaExistente(correoYaRegistrado(correo))
-                }
-              }}
               isInvalid={Boolean(errores.correo)}
               readOnly={sesionLista}
             />
@@ -562,6 +551,19 @@ export default function FormularioSolicitudCita({
               onChange={(e) => actualizarCampo('telefono', e.target.value)}
             />
           </Form.Group>
+
+          {!sesionLista && (
+            <Button
+              type="button"
+              variant="link"
+              className="px-0 mb-3"
+              onClick={() => setCuentaExistente((valor) => !valor)}
+            >
+              {cuentaExistente
+                ? 'No tengo cuenta, quiero registrarme'
+                : 'Ya tengo cuenta e inicio sesión'}
+            </Button>
+          )}
 
           {cuentaExistente && !sesionLista && (
             <div className="border rounded p-3 mb-3 bg-light">

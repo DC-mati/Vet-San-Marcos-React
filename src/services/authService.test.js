@@ -1,15 +1,22 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { CLAVE_DEMO } from '../data/usuariosDemo'
+import clienteAxios from '../api/clienteAxios'
 import {
   cerrarSesion,
-  correoYaRegistrado,
   iniciarSesion,
   leerSesion,
   registrarUsuario,
   rutaPorRol,
 } from './authService'
-import { actualizarUsuarioAdmin } from './usuariosService'
+
+const usuarioAdmin = {
+  id: '11111111-1111-4111-8111-111111111111',
+  clienteId: null,
+  nombre: 'Ana',
+  correo: 'admin@sanmarcos.cl',
+  rol: 'admin',
+  activo: true,
+}
 
 beforeEach(() => {
   localStorage.clear()
@@ -17,38 +24,48 @@ beforeEach(() => {
 })
 
 describe('authService', () => {
-  it('autentica cierra sesión registra dueños y bloquea inactivos', () => {
-    // Arrange: credenciales demo y nuevo dueño
-    const correoDueno = 'camila@correo.cl'
-    const nuevoCorreo = 'nueva@correo.cl'
-
-    // Act: flujos de autenticación simulada
-    const admin = iniciarSesion('admin@sanmarcos.cl', CLAVE_DEMO)
-    const claveIncorrecta = iniciarSesion('admin@sanmarcos.cl', 'mal')
-    expect(claveIncorrecta.ok).toBe(false)
-    cerrarSesion()
-    const dueno = iniciarSesion(correoDueno, CLAVE_DEMO)
-    actualizarUsuarioAdmin(correoDueno, { activo: false })
-    const rechazo = iniciarSesion(correoDueno, CLAVE_DEMO)
-    const registro = registrarUsuario({
-      nombre: 'Nueva Dueña',
-      correo: nuevoCorreo,
-      clave: CLAVE_DEMO,
+  it('inicia sesión, recupera el usuario guardado y registra un dueño', async () => {
+    // Arrange: respuestas de la API de autenticación
+    clienteAxios.post.mockResolvedValueOnce({
+      data: {
+        accessToken: 'token-de-prueba',
+        expiresIn: 3600,
+        usuario: usuarioAdmin,
+      },
     })
-    const loginNuevo = iniciarSesion(nuevoCorreo, CLAVE_DEMO)
 
-    // Assert: sesión rutas y reglas de acceso
-    expect(correoYaRegistrado(correoDueno)).toBe(true)
-    expect(correoYaRegistrado('nuevo@test.cl')).toBe(false)
+    // Act: login, sesión local y registro
+    const admin = await iniciarSesion('admin@sanmarcos.cl', 'clave-segura')
+    const claveCorta = await iniciarSesion('admin@sanmarcos.cl', 'corta')
+    const sesion = leerSesion()
+    cerrarSesion()
+
+    clienteAxios.post.mockResolvedValueOnce({
+      data: {
+        usuario: {
+          id: '22222222-2222-4222-8222-222222222222',
+          nombre: 'Nueva Dueña',
+          correo: 'nueva@correo.cl',
+          rol: 'cliente',
+          activo: true,
+        },
+      },
+    })
+    const registro = await registrarUsuario({
+      nombre: 'Nueva Dueña',
+      correo: 'nueva@correo.cl',
+      clave: 'clave-segura',
+    })
+
+    // Assert: contrato de sesión y rutas por rol
+    expect(claveCorta.ok).toBe(false)
     expect(admin.ok).toBe(true)
     expect(admin.usuario.rol).toBe('admin')
-    expect(dueno.ok).toBe(true)
-    expect(rutaPorRol('veterinario')).toBe('/veterinario')
-    expect(rechazo.ok).toBe(false)
-    expect(rechazo.error).toMatch(/desactivada/i)
+    expect(sesion.correo).toBe('admin@sanmarcos.cl')
+    expect(leerSesion()).toBeNull()
     expect(registro.ok).toBe(true)
-    expect(loginNuevo.ok).toBe(true)
-    expect(loginNuevo.usuario.rol).toBe('cliente')
-    expect(leerSesion()?.correo).toBe(nuevoCorreo)
+    expect(registro.usuario.rol).toBe('cliente')
+    expect(rutaPorRol('veterinario')).toBe('/veterinario')
+    expect(rutaPorRol('cliente')).toBe('/dueno')
   })
 })

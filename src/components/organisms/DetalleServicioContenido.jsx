@@ -29,7 +29,7 @@ export default function DetalleServicioContenido({
 
   return (
     <>
-      <p className="text-muted mb-1">{servicio.codigo}</p>
+      <p className="text-muted mb-1">{servicio.referencia || servicio.codigo}</p>
       <h1>{servicio.nombre}</h1>
       <p className="lead">{servicio.categoria}</p>
 

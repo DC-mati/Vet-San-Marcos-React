@@ -1,55 +1,66 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import clienteAxios from '../api/clienteAxios'
+import { CATEGORIA_CATALOGO, servicioDesdeApi } from '../dto/servicioDto'
 import {
   actualizarServicio,
-  buscarServicios,
+  buscarEnLista,
+  categoriasDe,
   crearServicio,
   eliminarServicio,
-  filtrarServiciosPorCategoria,
-  obtenerCategorias,
-  obtenerServicioPorCodigo,
-  obtenerTodosServicios,
-  reiniciarServicios,
+  filtrarPorCategoria,
+  listarServicios,
 } from './serviciosService'
 
-beforeEach(() => {
-  localStorage.clear()
-  reiniciarServicios()
-})
-
 describe('serviciosService', () => {
-  it('consulta busca filtra crea actualiza y elimina servicios', () => {
-    // Arrange: datos de un servicio temporal
-    const nuevo = {
-      codigo: 'ZZ999',
-      categoria: 'Otros',
-      nombre: 'Prueba QA',
-      especie: 'Perro',
-      duracion: '10 min',
-      precio: 1000,
-      observaciones: '',
+  it('transforma el catálogo de la API y cubre alta, edición y baja', async () => {
+    // Arrange: fila tal como la devuelve PostgreSQL
+    const fila = {
+      id: '33333333-3333-4333-8333-333333333333',
+      nombre: 'Consulta general',
+      descripcion: 'Revisión clínica',
+      precio: 15000,
+      duracionMin: 30,
+      activo: true,
     }
+    const servicio = servicioDesdeApi(fila)
 
-    // Act: flujo CRUD del catálogo administrable
-    const totalInicial = obtenerTodosServicios()
-    const categorias = obtenerCategorias()
-    const porCategoria = filtrarServiciosPorCategoria('Consultas')
-    const busqueda = buscarServicios('hemograma')
-    const alta = crearServicio(nuevo)
-    const duplicado = crearServicio(nuevo)
-    const edicion = actualizarServicio('ZZ999', { precio: 1500 })
-    eliminarServicio('ZZ999')
-    const borrado = obtenerServicioPorCodigo('ZZ999')
+    clienteAxios.get.mockResolvedValueOnce({ data: [fila, { ...fila, id: '44444444-4444-4444-8444-444444444444', nombre: 'Vacunación', activo: false }] })
+    clienteAxios.post.mockResolvedValueOnce({ data: { ...fila, id: '55555555-5555-4555-8555-555555555555', nombre: 'Control' } })
+    clienteAxios.put.mockResolvedValueOnce({ data: { ...fila, precio: 18000 } })
+    clienteAxios.delete.mockResolvedValueOnce({ data: '' })
 
-    // Assert: reglas del servicio de catálogo
-    expect(totalInicial).toHaveLength(31)
-    expect(categorias).toContain('Consultas')
-    expect(porCategoria.every((s) => s.categoria === 'Consultas')).toBe(true)
-    expect(busqueda.some((s) => s.codigo === 'EX001')).toBe(true)
+    // Act: listar, filtrar y escribir
+    const listado = await listarServicios()
+    const busqueda = buscarEnLista(listado.servicios, 'vacuna')
+    const porCategoria = filtrarPorCategoria(listado.servicios, CATEGORIA_CATALOGO)
+    const alta = await crearServicio({
+      nombre: 'Control',
+      descripcion: 'Control',
+      precio: 8000,
+      duracionMin: 15,
+      activo: true,
+    })
+    const edicion = await actualizarServicio(fila.id, {
+      nombre: fila.nombre,
+      descripcion: fila.descripcion,
+      precio: 18000,
+      duracionMin: 30,
+      activo: true,
+    })
+    const baja = await eliminarServicio(fila.id)
+
+    // Assert: el DTO conserva los datos reales y el precio editado
+    expect(listado.ok).toBe(true)
+    expect(servicio.codigo).toBe(fila.id)
+    expect(servicio.duracion).toBe('30 min')
+    expect(servicio.observaciones).toBe('Revisión clínica')
+    expect(categoriasDe(listado.servicios)).toContain(CATEGORIA_CATALOGO)
+    expect(porCategoria).toHaveLength(2)
+    expect(busqueda[0].nombre).toBe('Vacunación')
     expect(alta.ok).toBe(true)
-    expect(duplicado.ok).toBe(false)
-    expect(edicion.servicio.precio).toBe(1500)
-    expect(borrado).toBeNull()
-    expect(obtenerServicioPorCodigo('SV001')?.nombre).toBe('Consulta general')
+    expect(edicion.servicio.precio).toBe(18000)
+    expect(baja.ok).toBe(true)
+    expect(vi.isMockFunction(clienteAxios.post)).toBe(true)
   })
 })

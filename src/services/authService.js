@@ -1,16 +1,22 @@
-import { cuentasDemo } from '../data/usuariosDemo'
-import { obtenerPerfilPorCorreo } from './usuariosService'
-import { CLAVES, leerLista, guardarLista } from '../utils/storage'
+import clienteAxios from '../api/clienteAxios'
+import { mensajeDeError } from '../api/erroresApi'
+import {
+  guardarSesion,
+  leerSesionCompleta,
+  leerTokenVigente,
+  limpiarSesion,
+} from '../api/sesion'
+import { usuarioDesdeApi } from '../dto/usuarioDto'
 import { validarEmail } from '../utils/validaciones'
 
-/**
- * Autenticación simulada con cuentas ficticias.
- * Compara correo y clave con cuentas demo o registros locales.
- * No es un sistema seguro para contraseñas reales.
- */
-export function iniciarSesion(correo, clave) {
+function fallo(error, textoPorDefecto) {
+  return { ok: false, error: error?.mensajeUsuario || mensajeDeError(error) || textoPorDefecto }
+}
+
+/** Inicia sesión contra la API y guarda el JWT hasta que expire. */
+export async function iniciarSesion(correo, clave) {
   const email = (correo || '').trim().toLowerCase()
-  const password = (clave || '').trim()
+  const password = clave || ''
 
   if (!email || !password) {
     return { ok: false, error: 'Completa correo y contraseña.' }
@@ -20,76 +26,36 @@ export function iniciarSesion(correo, clave) {
     return { ok: false, error: 'Escribe un correo válido.' }
   }
 
-  if (password.length < 6) {
-    return {
-      ok: false,
-      error: 'La contraseña debe tener al menos 6 caracteres.',
-    }
+  if (password.length < 8) {
+    return { ok: false, error: 'La contraseña debe tener al menos 8 caracteres.' }
   }
 
-  const registrados = leerLista('vet_usuarios_registrados', [])
-  const cuentaCredencial =
-    cuentasDemo.find(
-      (u) => u.correo.toLowerCase() === email && u.clave === password,
-    )
-    || registrados.find(
-      (u) => u.correo.toLowerCase() === email && u.clave === password,
-    )
+  try {
+    const { data } = await clienteAxios.post('/auth/login', {
+      correo: email,
+      contrasena: password,
+    })
 
-  if (!cuentaCredencial) {
-    return {
-      ok: false,
-      error: 'Correo o contraseña incorrectos. Usa las cuentas demo.',
-    }
+    const usuario = usuarioDesdeApi(data.usuario)
+    const expiraEn = Date.now() + Number(data.expiresIn || 3600) * 1000
+
+    guardarSesion({
+      accessToken: data.accessToken,
+      expiraEn,
+      usuario,
+    })
+
+    return { ok: true, usuario }
+  } catch (error) {
+    return fallo(error, 'No se pudo iniciar sesión.')
   }
-
-  const perfil = obtenerPerfilPorCorreo(email)
-
-  if (!perfil || perfil.activo === false) {
-    return {
-      ok: false,
-      error: 'Esta cuenta está desactivada. Contacta a recepción.',
-    }
-  }
-
-  const sesion = {
-    correo: perfil.correo,
-    nombre: perfil.nombre,
-    rol: perfil.rol,
-  }
-
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(CLAVES.sesion, JSON.stringify(sesion))
-  }
-
-  if (typeof sessionStorage !== 'undefined') {
-    sessionStorage.setItem('vetEmail', sesion.correo)
-    sessionStorage.setItem('vetRole', sesion.rol)
-  }
-
-  return { ok: true, usuario: sesion }
 }
 
-/** Indica si el correo pertenece a una cuenta demo o registrada localmente. */
-export function correoYaRegistrado(correo) {
-  const email = (correo || '').trim().toLowerCase()
-  if (!email) {
-    return false
-  }
-
-  return (
-    cuentasDemo.some((u) => u.correo.toLowerCase() === email)
-    || leerLista('vet_usuarios_registrados', []).some(
-      (u) => u.correo.toLowerCase() === email,
-    )
-  )
-}
-
-/** Registro simulado: solo dueños de mascota. */
-export function registrarUsuario(datos) {
+/** Registro de dueño. La API crea el cliente y la cuenta con rol cliente. */
+export async function registrarUsuario(datos) {
   const nombre = (datos.nombre || '').trim()
   const correo = (datos.correo || '').trim().toLowerCase()
-  const clave = (datos.clave || '').trim()
+  const clave = datos.clave || datos.contrasena || ''
 
   if (!nombre || !correo || !clave) {
     return { ok: false, error: 'Completa todos los campos.' }
@@ -99,104 +65,66 @@ export function registrarUsuario(datos) {
     return { ok: false, error: 'Escribe un correo válido.' }
   }
 
-  if (clave.length < 6) {
+  if (clave.length < 8) {
+    return { ok: false, error: 'La contraseña debe tener al menos 8 caracteres.' }
+  }
+
+  try {
+    const { data } = await clienteAxios.post('/auth/registro', {
+      nombre,
+      correo,
+      contrasena: clave,
+    })
+
     return {
-      ok: false,
-      error: 'La contraseña debe tener al menos 6 caracteres.',
+      ok: true,
+      usuario: usuarioDesdeApi(data.usuario),
     }
+  } catch (error) {
+    return fallo(error, 'No se pudo registrar el usuario.')
   }
-
-  const existe =
-    cuentasDemo.some((u) => u.correo.toLowerCase() === correo)
-    || leerLista('vet_usuarios_registrados', []).some(
-      (u) => u.correo.toLowerCase() === correo,
-    )
-
-  if (existe) {
-    return { ok: false, error: 'Ese correo ya está registrado.' }
-  }
-
-  const nuevo = {
-    nombre,
-    correo,
-    clave,
-    rol: 'cliente',
-    activo: true,
-  }
-
-  const lista = [...leerLista('vet_usuarios_registrados', []), nuevo]
-  guardarLista('vet_usuarios_registrados', lista)
-  return { ok: true, usuario: nuevo }
 }
 
 export function cerrarSesion() {
-  if (typeof localStorage !== 'undefined') {
-    localStorage.removeItem(CLAVES.sesion)
-  }
-
-  if (typeof sessionStorage !== 'undefined') {
-    sessionStorage.removeItem('vetEmail')
-    sessionStorage.removeItem('vetRole')
-  }
+  limpiarSesion()
 }
 
+/** Lee la sesión local si el token sigue vigente. No llama a la red. */
 export function leerSesion() {
-  let sesion = null
-  if (typeof localStorage !== 'undefined') {
-    const texto = localStorage.getItem(CLAVES.sesion)
-    if (texto) {
-      try {
-        sesion = JSON.parse(texto)
-      } catch {
-        sesion = null
-      }
-    }
+  if (!leerTokenVigente()) {
+    return null
   }
 
-  if (sesion && sesion.correo) {
-    const perfil = obtenerPerfilPorCorreo(sesion.correo)
+  return usuarioDesdeApi(leerSesionCompleta()?.usuario)
+}
 
-    if (perfil) {
-      if (perfil.activo === false) {
-        cerrarSesion()
-        return null
-      }
-
-      return {
-        correo: perfil.correo,
-        nombre: perfil.nombre,
-        rol: perfil.rol,
-      }
-    }
-
-    if (sesion.rol) {
-      return {
-        correo: sesion.correo,
-        nombre: sesion.nombre || sesion.correo,
-        rol: sesion.rol,
-      }
-    }
+/** Confirma con el servidor que la cuenta sigue activa y con el mismo rol. */
+export async function recuperarSesion() {
+  const local = leerSesion()
+  if (!local) {
+    return null
   }
 
-  if (typeof sessionStorage !== 'undefined') {
-    const correo = sessionStorage.getItem('vetEmail')
-    const rol = sessionStorage.getItem('vetRole')
-    if (correo && rol) {
-      const perfil = obtenerPerfilPorCorreo(correo)
-      if (!perfil || perfil.activo === false) {
-        cerrarSesion()
-        return null
-      }
+  try {
+    const { data } = await clienteAxios.get('/auth/me')
+    const usuario = usuarioDesdeApi(data.usuario)
+    const guardada = leerSesionCompleta()
 
-      return {
-        correo: perfil.correo,
-        nombre: perfil.nombre,
-        rol: perfil.rol,
-      }
+    guardarSesion({
+      accessToken: guardada.accessToken,
+      expiraEn: guardada.expiraEn,
+      usuario,
+    })
+
+    return usuario
+  } catch (error) {
+    if (error?.response?.status === 401) {
+      limpiarSesion()
+      return null
     }
-  }
 
-  return null
+    return local
+  }
 }
 
 export function rutaPorRol(rol) {

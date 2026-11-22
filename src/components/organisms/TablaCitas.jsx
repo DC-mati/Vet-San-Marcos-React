@@ -255,15 +255,15 @@ function AccionesCita({
             variant="outline-danger"
             onClick={() => setMostrarEliminar(true)}
           >
-            Eliminar
+            Cancelar cita
           </Button>
           <Modal show={mostrarEliminar} onHide={() => setMostrarEliminar(false)}>
             <Modal.Header closeButton>
-              <Modal.Title>Eliminar cita</Modal.Title>
+              <Modal.Title>Cancelar cita</Modal.Title>
             </Modal.Header>
             <Modal.Body>
-              ¿Eliminar la solicitud de {cita.nombreMascota || cita.pacienteId}?
-              Esta acción no se puede deshacer.
+              ¿Cancelar la solicitud de {cita.nombreMascota || cita.pacienteId}?
+              La cita queda cancelada y el historial se conserva.
             </Modal.Body>
             <Modal.Footer>
               <Button variant="secondary" onClick={() => setMostrarEliminar(false)}>
@@ -276,7 +276,7 @@ function AccionesCita({
                   setMostrarEliminar(false)
                 }}
               >
-                Sí, eliminar
+                Sí, cancelar
               </Button>
             </Modal.Footer>
           </Modal>

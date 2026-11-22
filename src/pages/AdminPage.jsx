@@ -10,7 +10,7 @@ import { enlacesAdmin } from '../constants/navegacionPaneles'
 import { useServicios } from '../context/ServiciosContext'
 import { useCitas } from '../context/CitasContext'
 import { useInventario } from '../context/InventarioContext'
-import { contarMascotasActivas } from '../services/mascotasService'
+import { useMascotas } from '../context/MascotasContext'
 import { useTituloPagina } from '../hooks/useTitulodePagina'
 
 export default function AdminPage() {
@@ -18,7 +18,7 @@ export default function AdminPage() {
   const { servicios } = useServicios()
   const { citas } = useCitas()
   const { productos } = useInventario()
-  const mascotas = contarMascotasActivas()
+  const { mascotas } = useMascotas()
 
   return (
     <PlantillaAdmin
@@ -31,7 +31,7 @@ export default function AdminPage() {
           <TarjetaMetricaPanel
             titulo="Servicios en catálogo"
             valor={servicios.length}
-            descripcion="Incluye altas y ediciones locales"
+            descripcion="Servicios visibles para tu rol"
           />
         </Col>
         <Col sm={6} lg={3}>
@@ -44,8 +44,8 @@ export default function AdminPage() {
         <Col sm={6} lg={3}>
           <TarjetaMetricaPanel
             titulo="Mascotas activas"
-            valor={mascotas}
-            descripcion="Registradas por dueños"
+            valor={mascotas.length}
+            descripcion="Mascotas activas devueltas por la API"
           />
         </Col>
         <Col sm={6} lg={3}>

@@ -1,110 +1,74 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
+import clienteAxios from '../api/clienteAxios'
+import { citaDesdeApi } from '../dto/citaDto'
 import {
-  actualizarEstadoCita,
+  cambiarEstadoCita,
+  cancelarCita,
   crearCita,
-  eliminarCita,
-  obtenerTodasCitas,
-  proponerHorarioCita,
   validarDatosNuevaCita,
 } from './citasService'
-import { crearMascota } from './mascotasService'
-import { CLAVES, leerLista } from '../utils/storage'
+import { ESTADOS_CITA } from '../utils/estadosCita'
 
-beforeEach(() => {
-  localStorage.clear()
-})
+const servicioId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+const mascotaId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 
 describe('citasService', () => {
-  it('gestiona el ciclo de vida de una cita con validaciones de negocio', () => {
-    // Arrange: mascota activa y datos base de solicitud
-    const correo = 'dueno@test.cl'
-    const { mascota } = crearMascota({
-      nombre: 'Firulais',
-      especie: 'Perro',
-      tutorCorreo: correo,
-    })
+  it('valida la solicitud y traduce la cita que devuelve la API', async () => {
+    // Arrange: una cita futura y la fila de respuesta
+    const manana = new Date(Date.now() + 48 * 60 * 60 * 1000)
+    const fecha = manana.toISOString().slice(0, 10)
     const solicitud = {
-      fecha: '2026-12-01',
+      fecha,
       hora: '10:00',
-      mascotaId: mascota.id,
-      nombreMascota: mascota.nombre,
-      especie: mascota.especie,
-      codigoServicio: 'SV001',
-      nombreServicio: 'Consulta general',
-      correo,
-      nombreDueno: 'Dueño prueba',
-      precioEstimado: 15000,
+      mascotaId,
+      codigoServicio: servicioId,
+      observaciones: 'Control',
+    }
+    const fila = {
+      id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      clienteId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      mascotaId,
+      mascotaNombre: 'Firulais',
+      servicioId,
+      servicioNombre: 'Consulta general',
+      veterinarioId: null,
+      fechaHora: `${fecha}T13:00:00.000Z`,
+      motivo: 'Control',
+      precio: 15000,
+      estado: 'pendiente',
+      clienteNombre: 'Dueño prueba',
+      clienteCorreo: 'dueno@test.cl',
     }
 
-    // Act: crear, confirmar, proponer horario y eliminar
+    clienteAxios.post.mockResolvedValueOnce({ data: fila })
+    clienteAxios.patch
+      .mockResolvedValueOnce({ data: { mensaje: 'ok', cita: { ...fila, estado: 'confirmada' } } })
+      .mockResolvedValueOnce({ data: { mensaje: 'ok', cita: { ...fila, estado: 'cancelada' } } })
+
+    // Act
     const sinMascota = validarDatosNuevaCita({
-      fecha: solicitud.fecha,
-      hora: solicitud.hora,
-      codigoServicio: 'SV001',
-      correo,
-      nombreDueno: 'Dueño prueba',
+      fecha,
+      hora: '10:00',
+      codigoServicio: servicioId,
     })
-    const creada = crearCita(solicitud)
-    const duplicada = crearCita(solicitud)
-    const confirmada = actualizarEstadoCita(creada.cita.id, 'Confirmada')
-    const propuesta = proponerHorarioCita(
-      creada.cita.id,
-      '2026-12-05',
-      '15:00',
-    )
-    const eliminada = eliminarCita(creada.cita.id)
-
-    localStorage.setItem(
-      CLAVES.citas,
-      JSON.stringify([
-        {
-          id: 'legacy',
-          fecha: '2026-11-01',
-          hora: '09:00',
-          correo: 'legacy@correo.cl',
-          estado: 'Pendiente',
-        },
-      ]),
-    )
-    const migrada = obtenerTodasCitas()
-
-    const registroFlujo = crearCita({
-      fecha: '2026-12-03',
-      hora: '12:00',
-      nombreMascota: 'Pelusa',
-      especie: 'Gato',
-      codigoServicio: 'SV001',
-      correo: 'nuevo@correo.cl',
-      nombreDueno: 'Nuevo',
-      registrarMascotaEnFlujo: true,
+    const creada = await crearCita(solicitud)
+    const confirmada = await cambiarEstadoCita(fila.id, ESTADOS_CITA.confirmada, {
+      veterinarioId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
     })
-    const rechazoFlujo = crearCita({
-      fecha: '',
-      hora: '12:00',
-      nombreMascota: 'NoDebeGuardarse',
-      especie: 'Gato',
-      codigoServicio: 'SV001',
-      correo: 'fallo@test.cl',
-      nombreDueno: 'Fallo',
-      registrarMascotaEnFlujo: true,
-    })
-    const mascotasPersistidas = leerLista(CLAVES.mascotas, [])
+    const propuesta = await cambiarEstadoCita(fila.id, ESTADOS_CITA.propuesta)
+    const cancelada = await cancelarCita(fila.id)
+    const visible = citaDesdeApi(fila)
 
-    // Assert: reglas críticas del servicio de citas
+    // Assert
     expect(sinMascota.ok).toBe(false)
     expect(creada.ok).toBe(true)
     expect(creada.cita.estado).toBe('Pendiente')
-    expect(duplicada.ok).toBe(false)
-    expect(confirmada.ok).toBe(true)
-    expect(propuesta.cita.estado).toBe('Propuesta de horario')
-    expect(eliminada.ok).toBe(true)
-    expect(migrada[0].correoDueno).toBe('legacy@correo.cl')
-    expect(registroFlujo.ok).toBe(true)
-    expect(registroFlujo.cita.mascotaId).toMatch(/^m-/)
-    expect(rechazoFlujo.ok).toBe(false)
-    expect(
-      mascotasPersistidas.some((m) => m.nombre === 'NoDebeGuardarse'),
-    ).toBe(false)
+    expect(creada.cita.correoDueno).toBe('dueno@test.cl')
+    expect(confirmada.cita.estado).toBe('Confirmada')
+    expect(propuesta.ok).toBe(false)
+    expect(cancelada.cita.estado).toBe('Cancelada')
+    expect(visible.nombreMascota).toBe('Firulais')
+    expect(clienteAxios.post).toHaveBeenCalledTimes(1)
   })
 })

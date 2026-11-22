@@ -1,5 +1,41 @@
 import '@testing-library/jest-dom/vitest'
-import { afterEach, beforeEach } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
+
+vi.mock('../api/clienteAxios', () => {
+  const cliente = {
+    get: vi.fn(async (url) => {
+      if (url === '/auth/me') {
+        const texto = localStorage.getItem('vet_sesion')
+        if (!texto) {
+          const error = new Error('sin sesion')
+          error.response = { status: 401, data: { error: 'Debes iniciar sesión' } }
+          throw error
+        }
+        return { data: { usuario: JSON.parse(texto).usuario } }
+      }
+
+      if (url === '/usuarios') {
+        return { data: { usuarios: [] } }
+      }
+
+      if (url === '/usuarios/veterinarios') {
+        return { data: { veterinarios: [] } }
+      }
+
+      return { data: [] }
+    }),
+    post: vi.fn(),
+    put: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+    interceptors: {
+      request: { use: vi.fn() },
+      response: { use: vi.fn() },
+    },
+  }
+
+  return { default: cliente }
+})
 
 /**
  * Vitest corre en jsdom (Node), no comparte localStorage con el navegador de desarrollo.
@@ -11,9 +47,15 @@ beforeEach(() => {
   sessionStorage.clear()
 })
 
-afterEach(() => {
+afterEach(async () => {
   localStorage.clear()
   sessionStorage.clear()
+  const { default: clienteAxios } = await import('../api/clienteAxios')
+  clienteAxios.get.mockClear()
+  clienteAxios.post.mockReset()
+  clienteAxios.put.mockReset()
+  clienteAxios.patch.mockReset()
+  clienteAxios.delete.mockReset()
 })
 
 // jsdom no implementa scrollTo, lo usamos al cambiar de ruta

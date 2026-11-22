@@ -2,64 +2,72 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react'
 
+import { useAuth } from './AuthContext'
 import {
   actualizarMascota,
   crearMascota,
   desactivarMascota,
-  obtenerMascotaPorId,
-  obtenerMascotasPorTutor,
+  listarMascotas,
 } from '../services/mascotasService'
 
 const MascotasContext = createContext(null)
 
 export function MascotasProvider({ children }) {
-  const [mascotas, setMascotas] = useState(() =>
-    obtenerMascotasPorTutor(''),
-  )
+  const { usuario } = useAuth()
+  const [mascotas, setMascotas] = useState([])
 
-  const recargar = useCallback((correoTutor) => {
-    if (!correoTutor) {
+  const recargar = useCallback(async () => {
+    if (!usuario) {
       setMascotas([])
-      return
+      return { ok: true, mascotas: [] }
     }
-    setMascotas(obtenerMascotasPorTutor(correoTutor))
-  }, [])
 
-  const registrar = useCallback(
-    (datos) => {
-      const resultado = crearMascota(datos)
-      if (resultado.ok) {
-        recargar(datos.tutorCorreo)
-      }
-      return resultado
-    },
-    [recargar],
-  )
+    // El servidor decide qué mascotas puede ver cada rol.
+    const resultado = await listarMascotas()
+    setMascotas(resultado.mascotas || [])
+    return resultado
+  }, [usuario])
 
-  const editar = useCallback(
-    (id, datos, correoTutor) => {
-      const resultado = actualizarMascota(id, datos, correoTutor)
-      if (resultado.ok) {
-        recargar(correoTutor)
-      }
-      return resultado
-    },
-    [recargar],
-  )
+  useEffect(() => {
+    if (usuario?.correo) {
+      recargar(usuario.correo)
+    } else {
+      setMascotas([])
+    }
+  }, [usuario?.correo, usuario?.rol, recargar])
 
-  const desactivar = useCallback(
-    (id, correoTutor) => {
-      const resultado = desactivarMascota(id, correoTutor)
-      if (resultado.ok) {
-        recargar(correoTutor)
-      }
-      return resultado
-    },
-    [recargar],
+  const registrar = useCallback(async (datos) => {
+    const resultado = await crearMascota(datos)
+    if (resultado.ok) {
+      await recargar(datos.tutorCorreo || usuario?.correo)
+    }
+    return resultado
+  }, [recargar, usuario?.correo])
+
+  const editar = useCallback(async (id, datos, correoTutor) => {
+    const resultado = await actualizarMascota(id, datos)
+    if (resultado.ok) {
+      await recargar(correoTutor || usuario?.correo)
+    }
+    return resultado
+  }, [recargar, usuario?.correo])
+
+  const desactivar = useCallback(async (id, correoTutor) => {
+    const resultado = await desactivarMascota(id)
+    if (resultado.ok) {
+      await recargar(correoTutor || usuario?.correo)
+    }
+    return resultado
+  }, [recargar, usuario?.correo])
+
+  const obtenerPorId = useCallback(
+    (id) => mascotas.find((mascota) => mascota.id === id) || null,
+    [mascotas],
   )
 
   const valor = useMemo(
@@ -69,10 +77,12 @@ export function MascotasProvider({ children }) {
       registrar,
       editar,
       desactivar,
-      obtenerPorId: obtenerMascotaPorId,
-      delTutor: obtenerMascotasPorTutor,
+      obtenerPorId,
+      delTutor: (correo) => mascotas.filter(
+        (mascota) => (mascota.tutorCorreo || '').toLowerCase() === (correo || '').toLowerCase(),
+      ),
     }),
-    [mascotas, recargar, registrar, editar, desactivar],
+    [mascotas, recargar, registrar, editar, desactivar, obtenerPorId],
   )
 
   return (

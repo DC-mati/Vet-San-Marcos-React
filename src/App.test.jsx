@@ -19,7 +19,17 @@ function renderApp(rutaInicial) {
 function sesion(rol, correo, nombre) {
   localStorage.setItem(
     CLAVES.sesion,
-    JSON.stringify({ correo, nombre, rol }),
+    JSON.stringify({
+      accessToken: 'token-de-prueba',
+      expiraEn: Date.now() + 60 * 60 * 1000,
+      usuario: {
+        id: `usuario-${rol}`,
+        clienteId: rol === 'cliente' ? 'cliente-prueba' : null,
+        correo,
+        nombre,
+        rol,
+      },
+    }),
   )
 }
 

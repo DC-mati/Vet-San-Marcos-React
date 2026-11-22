@@ -74,7 +74,7 @@ Rama de desarrollo integrada: [`RamaHana`](https://github.com/DC-mati/Vet-San-Ma
 | React Bootstrap | Componentes UI (formularios, tablas, navegación) |
 | React Router | Rutas públicas, privadas y redirecciones por rol |
 | Context API | Estado compartido (auth, citas, servicios, mascotas, inventario) |
-| localStorage | Persistencia simulada de datos en el navegador |
+| Axios | Cliente HTTP hacia la API Express, con JWT |
 | Vitest | Ejecución de pruebas unitarias e integración ligera |
 | Testing Library | Renderizado y aserciones orientadas al usuario |
 | Git y GitHub | Control de versiones y trabajo colaborativo en ramas |
@@ -233,8 +233,19 @@ Contraseña común: `demo123`
 
 ---
 
+## Conexión con la API
+
+El frontend habla con el backend real mediante Axios. La base queda en `VITE_API_BASE_URL` (por defecto `http://127.0.0.1:3000/api`, el túnel hacia EC2).
+
+Copia `.env.example` a `.env` antes de `npm run dev`.
+
+Flujos conectados: registro, inicio de sesión, recuperación de sesión con `GET /api/auth/me`, cierre de sesión local, catálogo de servicios, mascotas, citas y usuarios de administración.
+
+El inventario y el blog siguen en el navegador porque la API no tiene esos recursos. La propuesta de horario tampoco existe en PostgreSQL: la pantalla avisa y ofrece confirmar o cancelar.
+
 ## Limitaciones técnicas
 
-- No hay backend ni base de datos remota. Los datos persisten en `localStorage` del navegador.
-- La autenticación es simulada con cuentas demo para evaluar roles en la interfaz.
+- El inventario de medicamentos no tiene endpoint.
 - No hay pagos en línea ni notificaciones por correo o SMS.
+- Para editar mascotas, RDS debe conceder `UPDATE` sobre `mascotas` a la cuenta de la aplicación.
+- El catálogo público solo muestra servicios activos. El personal autenticado también ve los inactivos.
