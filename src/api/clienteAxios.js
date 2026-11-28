@@ -3,8 +3,8 @@ import axios from 'axios'
 import { mensajeDeError } from './erroresApi'
 import { leerTokenVigente, limpiarSesion } from './sesion'
 
-// En desarrollo, .env apunta al túnel SSH. En el build de EC2 se usa /api.
-const baseURL = import.meta.env.VITE_API_BASE_URL || '/api'
+// En desarrollo, .env apunta al túnel SSH. En EC2 el build usa /api/v1.
+const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
 const clienteAxios = axios.create({
   baseURL,
