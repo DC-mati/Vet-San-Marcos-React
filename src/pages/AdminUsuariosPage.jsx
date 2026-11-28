@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Table from 'react-bootstrap/Table'
 import Form from 'react-bootstrap/Form'
 import Button from 'react-bootstrap/Button'
@@ -24,25 +24,36 @@ const ROLES = [
 
 export default function AdminUsuariosPage() {
   useTituloPagina('Usuarios')
-  const [usuarios, setUsuarios] = useState(() => listarUsuariosParaAdmin())
+  const [usuarios, setUsuarios] = useState([])
   const [mensaje, setMensaje] = useState('')
   const [mostrarAlta, setMostrarAlta] = useState(false)
   const [editando, setEditando] = useState(null)
   const [formAlta, setFormAlta] = useState({
     nombre: '',
     correo: '',
+    contrasena: '',
     rol: 'cliente',
   })
 
-  const recargar = () => setUsuarios(listarUsuariosParaAdmin())
+  const recargar = useCallback(async () => {
+    const resultado = await listarUsuariosParaAdmin()
+    setUsuarios(resultado.usuarios || [])
+    if (!resultado.ok) {
+      setMensaje(resultado.error)
+    }
+  }, [])
 
-  const guardarAlta = (evento) => {
+  useEffect(() => {
+    recargar()
+  }, [recargar])
+
+  const guardarAlta = async (evento) => {
     evento.preventDefault()
-    const resultado = crearUsuarioAdmin(formAlta)
+    const resultado = await crearUsuarioAdmin(formAlta)
     setMensaje(resultado.ok ? 'Usuario creado correctamente.' : resultado.error)
     if (resultado.ok) {
       setMostrarAlta(false)
-      setFormAlta({ nombre: '', correo: '', rol: 'cliente' })
+      setFormAlta({ nombre: '', correo: '', contrasena: '', rol: 'cliente' })
       recargar()
     }
   }
@@ -78,7 +89,7 @@ export default function AdminUsuariosPage() {
           </thead>
           <tbody>
             {usuarios.map((u) => (
-              <tr key={u.correo}>
+              <tr key={u.id || u.correo}>
                 <td>{u.nombre}</td>
                 <td>{u.correo}</td>
                 <td>{etiquetaRol[u.rol] || u.rol}</td>
@@ -122,6 +133,19 @@ export default function AdminUsuariosPage() {
                 required
               />
             </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Contraseña inicial</Form.Label>
+              <Form.Control
+                type="password"
+                value={formAlta.contrasena}
+                minLength={8}
+                onChange={(e) =>
+                  setFormAlta({ ...formAlta, contrasena: e.target.value })
+                }
+                required
+              />
+              <Form.Text muted>Mínimo 8 caracteres. No se vuelve a mostrar.</Form.Text>
+            </Form.Group>
             <Form.Group>
               <Form.Label>Rol</Form.Label>
               <Form.Select
@@ -154,17 +178,19 @@ export default function AdminUsuariosPage() {
           <Modal.Title>Editar {editando?.correo}</Modal.Title>
         </Modal.Header>
         <Form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault()
             const fd = new FormData(e.currentTarget)
-            const resultado = actualizarUsuarioAdmin(editando.correo, {
+            const resultado = await actualizarUsuarioAdmin(editando, {
               nombre: fd.get('nombre'),
               rol: fd.get('rol'),
               activo: fd.get('activo') === 'true',
             })
             setMensaje(resultado.ok ? 'Usuario actualizado.' : resultado.error)
-            setEditando(null)
-            recargar()
+            if (resultado.ok) {
+              setEditando(null)
+              recargar()
+            }
           }}
         >
           <Modal.Body>

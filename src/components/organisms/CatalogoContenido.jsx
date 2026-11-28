@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
+import Alert from 'react-bootstrap/Alert'
+
 import BuscadorServicios from '../molecules/BuscadorServicios'
 import ListaServicios from './ListaServicios'
 import { useServicios } from '../../context/ServiciosContext'
@@ -15,7 +17,7 @@ export default function CatalogoContenido({
   mostrarEncabezado = true,
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { servicios, categorias, buscar } = useServicios()
+  const { servicios, categorias, buscar, cargando, errorCarga } = useServicios()
   const [termino, setTermino] = useState('')
 
   // La categoría vive en la URL para conservar filtros al ir al detalle y volver
@@ -55,6 +57,9 @@ export default function CatalogoContenido({
         </>
       )}
 
+      {errorCarga && <Alert variant="warning">{errorCarga}</Alert>}
+      {cargando && <p className="text-secondary">Cargando servicios...</p>}
+
       <BuscadorServicios
         termino={termino}
         categoria={categoria}
@@ -63,11 +68,13 @@ export default function CatalogoContenido({
         onCategoriaChange={cambiarCategoria}
       />
 
-      <ListaServicios
-        servicios={listado}
-        onSolicitar={onSolicitar}
-        rutaDetalle={rutaDetalle}
-      />
+      {!errorCarga && (
+        <ListaServicios
+          servicios={listado}
+          onSolicitar={onSolicitar}
+          rutaDetalle={rutaDetalle}
+        />
+      )}
     </>
   )
 }

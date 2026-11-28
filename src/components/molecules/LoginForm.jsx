@@ -12,10 +12,8 @@ function LoginForm() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-
-    console.log(email);
-    console.log(password);
-    console.log(rememberMe);
+    // Este formulario no envía la contraseña a la API.
+    // El ingreso real está en FormularioLogin.
   };
 
   return (

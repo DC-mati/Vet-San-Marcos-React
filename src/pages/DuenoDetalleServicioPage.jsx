@@ -11,7 +11,7 @@ import { useTituloPagina } from '../hooks/useTitulodePagina'
 export default function DuenoDetalleServicioPage() {
   const { codigo } = useParams()
   const navigate = useNavigate()
-  const { obtenerPorCodigo } = useServicios()
+  const { obtenerPorCodigo, cargando } = useServicios()
   const servicio = obtenerPorCodigo(codigo)
 
   useTituloPagina(servicio ? servicio.nombre : 'Servicio')
@@ -28,11 +28,15 @@ export default function DuenoDetalleServicioPage() {
       descripcion={servicio?.categoria || ''}
       enlaces={enlacesPanelDueno}
     >
-      <DetalleServicioContenido
-        servicio={servicio}
-        rutaCatalogo={rutasCatalogoDueno.lista}
-        onSolicitar={servicio ? solicitar : undefined}
-      />
+      {cargando && !servicio ? (
+        <p className="text-secondary">Cargando servicio...</p>
+      ) : (
+        <DetalleServicioContenido
+          servicio={servicio}
+          rutaCatalogo={rutasCatalogoDueno.lista}
+          onSolicitar={servicio ? solicitar : undefined}
+        />
+      )}
     </PlantillaAdmin>
   )
 }

@@ -26,7 +26,7 @@ export default function TarjetaServicio({
       <Card.Body className="d-flex flex-column">
         <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
           <Card.Title className="mb-0 fs-5">{servicio.nombre}</Card.Title>
-          <small className="text-muted">{servicio.codigo}</small>
+          <small className="text-muted">{servicio.referencia || servicio.codigo}</small>
         </div>
 
         <p className="text-secondary small mb-2">{servicio.categoria}</p>

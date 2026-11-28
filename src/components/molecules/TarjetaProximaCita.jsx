@@ -16,11 +16,6 @@ export default function TarjetaProximaCita({ cita }) {
         <p className="mb-0 fw-semibold">
           {cita.fecha} · {cita.hora}
         </p>
-        {cita.propuestaFecha && (
-          <p className="small text-muted mt-2 mb-0">
-            Propuesta recepción: {cita.propuestaFecha} {cita.propuestaHora}
-          </p>
-        )}
       </Card.Body>
     </Card>
   )

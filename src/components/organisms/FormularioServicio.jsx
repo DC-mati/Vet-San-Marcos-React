@@ -4,22 +4,32 @@ import Button from 'react-bootstrap/Button'
 import Alert from 'react-bootstrap/Alert'
 
 const vacio = {
-  codigo: '',
-  categoria: '',
   nombre: '',
-  especie: '',
-  duracion: '',
+  descripcion: '',
+  duracionMin: 30,
   precio: '',
-  observaciones: '',
+  activo: true,
 }
 
-/** Formulario CRUD de servicios para el panel administrativo. */
+/** Formulario de servicios alineado con los campos de la API. */
 export default function FormularioServicio({
   servicioInicial = null,
   onGuardar,
   onCancelar,
 }) {
-  const [datos, setDatos] = useState(servicioInicial || vacio)
+  const [datos, setDatos] = useState(() => {
+    if (!servicioInicial) {
+      return vacio
+    }
+
+    return {
+      nombre: servicioInicial.nombre || '',
+      descripcion: servicioInicial.descripcion || servicioInicial.observaciones || '',
+      duracionMin: servicioInicial.duracionMin || 30,
+      precio: servicioInicial.precio ?? '',
+      activo: servicioInicial.activo !== false,
+    }
+  })
   const [error, setError] = useState('')
 
   const esEdicion = Boolean(servicioInicial)
@@ -31,40 +41,35 @@ export default function FormularioServicio({
 
   const enviar = (evento) => {
     evento.preventDefault()
+    const duracionMin = Number(datos.duracionMin)
+    const precio = Number(datos.precio)
 
-    if (!datos.codigo.trim() || !datos.nombre.trim()) {
-      setError('Código y nombre son obligatorios.')
+    if (!datos.nombre.trim() || datos.nombre.trim().length < 2) {
+      setError('El nombre debe tener entre 2 y 100 caracteres.')
       return
     }
 
-    if (Number(datos.precio) <= 0) {
-      setError('El precio debe ser mayor que cero.')
+    if (!Number.isFinite(precio) || precio < 0) {
+      setError('El precio debe ser un número mayor o igual que cero.')
       return
     }
 
-    onGuardar(datos)
+    if (!Number.isInteger(duracionMin) || duracionMin < 5 || duracionMin > 480) {
+      setError('La duración debe ser un entero entre 5 y 480 minutos.')
+      return
+    }
+
+    onGuardar({
+      ...datos,
+      precio,
+      duracionMin,
+      activo: Boolean(datos.activo),
+    })
   }
 
   return (
     <Form onSubmit={enviar}>
       {error && <Alert variant="danger">{error}</Alert>}
-
-      <Form.Group className="mb-3">
-        <Form.Label>Código</Form.Label>
-        <Form.Control
-          value={datos.codigo}
-          disabled={esEdicion}
-          onChange={(e) => cambiar('codigo', e.target.value)}
-        />
-      </Form.Group>
-
-      <Form.Group className="mb-3">
-        <Form.Label>Categoría</Form.Label>
-        <Form.Control
-          value={datos.categoria}
-          onChange={(e) => cambiar('categoria', e.target.value)}
-        />
-      </Form.Group>
 
       <Form.Group className="mb-3">
         <Form.Label>Nombre</Form.Label>
@@ -75,18 +80,23 @@ export default function FormularioServicio({
       </Form.Group>
 
       <Form.Group className="mb-3">
-        <Form.Label>Especie</Form.Label>
+        <Form.Label>Descripción</Form.Label>
         <Form.Control
-          value={datos.especie}
-          onChange={(e) => cambiar('especie', e.target.value)}
+          as="textarea"
+          rows={2}
+          value={datos.descripcion}
+          onChange={(e) => cambiar('descripcion', e.target.value)}
         />
       </Form.Group>
 
       <Form.Group className="mb-3">
-        <Form.Label>Duración</Form.Label>
+        <Form.Label>Duración (minutos)</Form.Label>
         <Form.Control
-          value={datos.duracion}
-          onChange={(e) => cambiar('duracion', e.target.value)}
+          type="number"
+          min="5"
+          max="480"
+          value={datos.duracionMin}
+          onChange={(e) => cambiar('duracionMin', e.target.value)}
         />
       </Form.Group>
 
@@ -94,19 +104,18 @@ export default function FormularioServicio({
         <Form.Label>Precio (CLP)</Form.Label>
         <Form.Control
           type="number"
-          min="1"
+          min="0"
           value={datos.precio}
           onChange={(e) => cambiar('precio', e.target.value)}
         />
       </Form.Group>
 
       <Form.Group className="mb-3">
-        <Form.Label>Observaciones</Form.Label>
-        <Form.Control
-          as="textarea"
-          rows={2}
-          value={datos.observaciones}
-          onChange={(e) => cambiar('observaciones', e.target.value)}
+        <Form.Check
+          type="checkbox"
+          label="Servicio activo en el catálogo público"
+          checked={datos.activo}
+          onChange={(e) => cambiar('activo', e.target.checked)}
         />
       </Form.Group>
 

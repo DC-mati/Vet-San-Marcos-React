@@ -10,7 +10,7 @@ import { useTituloPagina } from '../hooks/useTitulodePagina'
 export default function DetalleServicioPage() {
   const { codigo } = useParams()
   const navigate = useNavigate()
-  const { obtenerPorCodigo } = useServicios()
+  const { obtenerPorCodigo, cargando } = useServicios()
   const servicio = obtenerPorCodigo(codigo)
 
   useTituloPagina(servicio ? servicio.nombre : 'Servicio')
@@ -24,11 +24,15 @@ export default function DetalleServicioPage() {
   return (
     <PlantillaPublica>
       <Container fluid="xxl" className="px-3 px-lg-4 py-5 page-section">
-        <DetalleServicioContenido
-          servicio={servicio}
-          rutaCatalogo={rutasCatalogoPublico.lista}
-          onSolicitar={servicio ? solicitar : undefined}
-        />
+        {cargando && !servicio ? (
+          <p className="text-secondary">Cargando servicio...</p>
+        ) : (
+          <DetalleServicioContenido
+            servicio={servicio}
+            rutaCatalogo={rutasCatalogoPublico.lista}
+            onSolicitar={servicio ? solicitar : undefined}
+          />
+        )}
       </Container>
     </PlantillaPublica>
   )

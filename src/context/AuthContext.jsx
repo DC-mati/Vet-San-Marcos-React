@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react'
@@ -10,6 +11,7 @@ import {
   cerrarSesion as cerrarSesionService,
   iniciarSesion,
   leerSesion,
+  recuperarSesion,
   registrarUsuario,
   rutaPorRol,
 } from '../services/authService'
@@ -17,28 +19,47 @@ import {
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
+  // Al recargar, leemos la sesión guardada y luego la confirmamos con la API.
   const [usuario, setUsuario] = useState(() => leerSesion())
 
-  const login = useCallback((correo, clave) => {
-    const resultado = iniciarSesion(correo, clave)
+  useEffect(() => {
+    let vigente = true
+
+    recuperarSesion().then((usuarioActual) => {
+      if (vigente) {
+        setUsuario(usuarioActual)
+      }
+    })
+
+    const alExpirar = () => setUsuario(null)
+    window.addEventListener('vet-sesion-expirada', alExpirar)
+
+    return () => {
+      vigente = false
+      window.removeEventListener('vet-sesion-expirada', alExpirar)
+    }
+  }, [])
+
+  const login = useCallback(async (correo, clave) => {
+    const resultado = await iniciarSesion(correo, clave)
     if (resultado.ok) {
       setUsuario(resultado.usuario)
     }
     return resultado
   }, [])
 
-  const registro = useCallback((datos) => {
+  const registro = useCallback(async (datos) => {
     return registrarUsuario(datos)
   }, [])
 
-  /** Crea cuenta de dueño e inicia sesión en un solo paso (flujo público de citas). */
-  const registroYLogin = useCallback((datos) => {
-    const registroResultado = registrarUsuario(datos)
+  /** Crea la cuenta de dueño e inicia sesión para continuar el flujo de citas. */
+  const registroYLogin = useCallback(async (datos) => {
+    const registroResultado = await registrarUsuario(datos)
     if (!registroResultado.ok) {
       return registroResultado
     }
 
-    const loginResultado = iniciarSesion(datos.correo, datos.clave)
+    const loginResultado = await iniciarSesion(datos.correo, datos.clave)
     if (!loginResultado.ok) {
       return loginResultado
     }

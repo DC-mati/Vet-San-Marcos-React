@@ -1,201 +1,85 @@
-import { cuentasDemo } from '../data/usuariosDemo'
-import { CLAVES, leerLista, guardarLista } from '../utils/storage'
+import clienteAxios from '../api/clienteAxios'
+import { mensajeDeError } from '../api/erroresApi'
+import { usuarioDesdeApi } from '../dto/usuarioDto'
 
-function leerAdminExtra() {
-  return leerLista(CLAVES.usuariosAdmin, [])
+function fallo(error) {
+  return { ok: false, error: error?.mensajeUsuario || mensajeDeError(error) }
 }
 
-function guardarAdminExtra(lista) {
-  guardarLista(CLAVES.usuariosAdmin, lista)
-}
-
-function leerOverrides() {
-  return leerLista(CLAVES.usuariosOverrides, [])
-}
-
-function guardarOverrides(lista) {
-  guardarLista(CLAVES.usuariosOverrides, lista)
-}
-
-function aplicarOverride(usuario) {
-  const email = usuario.correo.toLowerCase()
-  const patch = leerOverrides().find((o) => o.correo.toLowerCase() === email)
-
-  if (!patch) {
-    return usuario
-  }
-
-  return {
-    ...usuario,
-    nombre: patch.nombre ?? usuario.nombre,
-    rol: patch.rol ?? usuario.rol,
-    activo: patch.activo ?? usuario.activo,
+export async function listarUsuariosParaAdmin() {
+  try {
+    const { data } = await clienteAxios.get('/usuarios')
+    const filas = Array.isArray(data?.usuarios) ? data.usuarios : []
+    return { ok: true, usuarios: filas.map(usuarioDesdeApi) }
+  } catch (error) {
+    return { ...fallo(error), usuarios: [] }
   }
 }
 
-function combinarUsuarios() {
-  const demo = cuentasDemo.map(({ clave: _c, ...resto }) =>
-    aplicarOverride({
-      ...resto,
-      origen: 'Cuenta demo',
-      editable: true,
-      activo: resto.activo !== false,
-    }),
-  )
-
-  const registrados = leerLista('vet_usuarios_registrados', []).map(
-    ({ clave: _c, ...resto }) =>
-      aplicarOverride({
-        ...resto,
-        origen: 'Registro simulado',
-        editable: true,
-        activo: resto.activo !== false,
-      }),
-  )
-
-  const extra = leerAdminExtra().map((u) =>
-    aplicarOverride({
-      ...u,
-      origen: 'Alta administrador',
-      editable: true,
-      activo: u.activo !== false,
-    }),
-  )
-
-  const mapa = new Map()
-  ;[...demo, ...registrados, ...extra].forEach((u) => {
-    mapa.set(u.correo.toLowerCase(), u)
-  })
-
-  return [...mapa.values()]
-}
-
-/**
- * Perfil público de una cuenta por correo.
- * Sirve para login simulado y para validar sesiones guardadas.
- */
-export function obtenerPerfilPorCorreo(correo) {
-  const email = (correo || '').trim().toLowerCase()
-  if (!email) {
-    return null
+export async function listarVeterinarios() {
+  try {
+    const { data } = await clienteAxios.get('/usuarios/veterinarios')
+    const filas = Array.isArray(data?.veterinarios) ? data.veterinarios : []
+    return { ok: true, veterinarios: filas }
+  } catch (error) {
+    return { ...fallo(error), veterinarios: [] }
   }
-
-  return combinarUsuarios().find((u) => u.correo.toLowerCase() === email) || null
 }
 
-/** Lista usuarios visibles para administración sin contraseñas. */
-export function listarUsuariosParaAdmin() {
-  return combinarUsuarios()
-}
-
-export function contarUsuariosVisibles() {
-  return combinarUsuarios().filter((u) => u.activo).length
-}
-
-function guardarOverrideCuenta(correo, datos) {
-  const email = correo.toLowerCase()
-  const overrides = leerOverrides()
-  const anterior = overrides.find((o) => o.correo.toLowerCase() === email)
-  const sinAnterior = overrides.filter((o) => o.correo.toLowerCase() !== email)
-
-  const nuevo = {
-    ...(anterior || {}),
-    ...datos,
-    correo: email,
-  }
-
-  guardarOverrides([...sinAnterior, nuevo])
-}
-
-export function crearUsuarioAdmin(datos) {
+export async function crearUsuarioAdmin(datos) {
   const nombre = (datos.nombre || '').trim()
   const correo = (datos.correo || '').trim().toLowerCase()
+  const contrasena = datos.contrasena || datos.clave || ''
   const rol = datos.rol || 'cliente'
 
-  if (!nombre || !correo) {
-    return { ok: false, error: 'Completa nombre y correo.' }
+  if (!nombre || !correo || contrasena.length < 8) {
+    return {
+      ok: false,
+      error: 'Completa nombre, correo y una contraseña de al menos 8 caracteres.',
+    }
   }
 
-  const existe = combinarUsuarios().some((u) => u.correo.toLowerCase() === correo)
-  if (existe) {
-    return { ok: false, error: 'Ese correo ya existe.' }
-  }
-
-  const nuevo = {
-    nombre,
-    correo,
-    rol,
-    clave: datos.claveInterna || 'demo123',
-    activo: true,
-  }
-
-  const lista = [...leerAdminExtra(), nuevo]
-  guardarAdminExtra(lista)
-
-  const registrados = leerLista('vet_usuarios_registrados', [])
-  guardarLista('vet_usuarios_registrados', [
-    ...registrados,
-    {
+  try {
+    const { data } = await clienteAxios.post('/usuarios', {
       nombre,
       correo,
-      clave: nuevo.clave,
+      contrasena,
       rol,
-      activo: true,
-    },
-  ])
-
-  return { ok: true }
+    })
+    return { ok: true, usuario: usuarioDesdeApi(data.usuario) }
+  } catch (error) {
+    return fallo(error)
+  }
 }
 
-export function actualizarUsuarioAdmin(correo, datos) {
-  const email = correo.toLowerCase()
-  const esDemo = cuentasDemo.some((u) => u.correo.toLowerCase() === email)
+// El nombre viaja por PATCH y el rol por PUT.
+// Desactivar y volver a activar usan su propia ruta.
+// React llama a Express y Express actualiza la fila en PostgreSQL.
+export async function actualizarUsuarioAdmin(usuario, datos) {
+  const id = usuario.id
+  const nombre = (datos.nombre || '').trim()
+  const rol = datos.rol
+  const activo = datos.activo
 
-  const registrados = leerLista('vet_usuarios_registrados', [])
-  const extra = leerAdminExtra()
-
-  let cambio = false
-
-  const regActualizados = registrados.map((u) => {
-    if (u.correo.toLowerCase() !== email) {
-      return u
+  try {
+    if (nombre && nombre !== usuario.nombre) {
+      await clienteAxios.patch(`/usuarios/${id}`, { nombre })
     }
-    cambio = true
-    return {
-      ...u,
-      nombre: (datos.nombre || u.nombre).trim(),
-      rol: datos.rol || u.rol,
-      activo: datos.activo ?? u.activo ?? true,
-    }
-  })
 
-  const extraActualizados = extra.map((u) => {
-    if (u.correo.toLowerCase() !== email) {
-      return u
+    if (rol && rol !== usuario.rol) {
+      await clienteAxios.put(`/usuarios/${id}`, { rol })
     }
-    cambio = true
-    return {
-      ...u,
-      nombre: (datos.nombre || u.nombre).trim(),
-      rol: datos.rol || u.rol,
-      activo: datos.activo ?? u.activo ?? true,
-    }
-  })
 
-  if (esDemo && !cambio) {
-    guardarOverrideCuenta(email, {
-      nombre: (datos.nombre || obtenerPerfilPorCorreo(email)?.nombre || '').trim(),
-      rol: datos.rol || obtenerPerfilPorCorreo(email)?.rol,
-      activo: datos.activo ?? true,
-    })
+    if (activo === false && usuario.activo !== false) {
+      await clienteAxios.patch(`/usuarios/${id}/desactivar`)
+    }
+
+    if (activo === true && usuario.activo === false) {
+      await clienteAxios.patch(`/usuarios/${id}/activar`)
+    }
+
     return { ok: true }
+  } catch (error) {
+    return fallo(error)
   }
-
-  if (!cambio) {
-    return { ok: false, error: 'No se encontró una cuenta editable con ese correo.' }
-  }
-
-  guardarLista('vet_usuarios_registrados', regActualizados)
-  guardarAdminExtra(extraActualizados)
-  return { ok: true }
 }

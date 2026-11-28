@@ -8,7 +8,7 @@ import PublicFooter from '../components/organisms/PublicFooter'
 import { useServicios } from '../context/ServiciosContext'
 
 export default function HomePage() {
-  const { servicios } = useServicios()
+  const { servicios, errorCarga } = useServicios()
   const destacados = servicios.slice(0, 6)
 
   return (
@@ -18,7 +18,11 @@ export default function HomePage() {
       <main className="site-main page-public">
         <HomeHero />
         <AboutSection />
-        <ServicesPreview services={destacados} />
+        <ServicesPreview
+          services={destacados}
+          total={servicios.length}
+          aviso={errorCarga}
+        />
         <ContactSection />
       </main>
 

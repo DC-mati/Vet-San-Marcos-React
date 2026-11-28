@@ -23,16 +23,21 @@ export default function RegistroPage() {
   const [mensaje, setMensaje] = useState('')
   const [tipo, setTipo] = useState('danger')
 
-  const enviar = (evento) => {
+  const enviar = async (evento) => {
     evento.preventDefault()
     setMensaje('')
+
+    if (datos.clave.length < 8) {
+      setMensaje('La contraseña debe tener al menos 8 caracteres.')
+      return
+    }
 
     if (datos.clave !== datos.confirmacion) {
       setMensaje('Las contraseñas no coinciden.')
       return
     }
 
-    const resultado = registro({
+    const resultado = await registro({
       nombre: datos.nombre,
       correo: datos.correo,
       clave: datos.clave,
@@ -44,7 +49,13 @@ export default function RegistroPage() {
       return
     }
 
-    login(datos.correo, datos.clave)
+    const ingreso = await login(datos.correo, datos.clave)
+    if (!ingreso.ok) {
+      setTipo('danger')
+      setMensaje(ingreso.error)
+      return
+    }
+
     setTipo('success')
     setMensaje('Cuenta creada. Redirigiendo...')
     setTimeout(() => navigate('/dueno'), 800)
@@ -85,6 +96,7 @@ export default function RegistroPage() {
                 value={datos.clave}
                 onChange={(e) => setDatos({ ...datos, clave: e.target.value })}
               />
+              <Form.Text muted>Mínimo 8 caracteres, igual que en el servidor.</Form.Text>
             </Form.Group>
             <Form.Group className="mb-3">
               <Form.Label>Confirmar contraseña</Form.Label>

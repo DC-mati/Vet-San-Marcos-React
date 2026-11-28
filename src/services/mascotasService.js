@@ -1,97 +1,82 @@
-import { CLAVES, guardarLista, leerLista } from '../utils/storage'
-import { generarIdUnico } from '../utils/idUnico'
+import clienteAxios from '../api/clienteAxios'
+import { mensajeDeError } from '../api/erroresApi'
+import { mascotaDesdeApi } from '../dto/mascotaDto'
 
-function asegurarMascotas() {
-  return leerLista(CLAVES.mascotas, [])
+function fallo(error) {
+  return { ok: false, error: error?.mensajeUsuario || mensajeDeError(error) }
 }
 
-/** Mascotas activas de un dueño identificado por correo. */
-export function obtenerMascotasPorTutor(correoTutor) {
-  const correo = (correoTutor || '').trim().toLowerCase()
-  return asegurarMascotas().filter(
-    (m) =>
-      m.activo !== false
-      && (m.tutorCorreo || '').toLowerCase() === correo,
-  )
+/** El servidor ya filtra: el dueño ve las suyas y el personal ve las activas. */
+export async function listarMascotas() {
+  try {
+    const { data } = await clienteAxios.get('/mascotas')
+    const filas = Array.isArray(data) ? data : []
+    return { ok: true, mascotas: filas.map(mascotaDesdeApi) }
+  } catch (error) {
+    return { ...fallo(error), mascotas: [] }
+  }
 }
 
-export function obtenerMascotaPorId(id) {
-  return asegurarMascotas().find((m) => m.id === id) || null
-}
-
-export function contarMascotasActivas() {
-  return asegurarMascotas().filter((m) => m.activo !== false).length
-}
-
-/** Registra una mascota ligada al tutor autenticado. */
-export function crearMascota(datos) {
+export async function crearMascota(datos) {
   const nombre = (datos.nombre || '').trim()
-  const tutorCorreo = (datos.tutorCorreo || '').trim().toLowerCase()
+  const especie = (datos.especie || '').trim()
+  const raza = (datos.raza || '').trim()
 
-  if (!nombre || !tutorCorreo) {
-    return { ok: false, error: 'Indica nombre y tutor de la mascota.' }
+  if (!nombre || !especie) {
+    return { ok: false, error: 'Indica nombre y especie de la mascota.' }
   }
 
-  const nueva = {
-    id: generarIdUnico('m'),
-    tutorCorreo,
-    nombre,
-    especie: (datos.especie || 'Perro').trim(),
-    raza: (datos.raza || '').trim(),
-    sexo: (datos.sexo || '').trim(),
-    edad: (datos.edad || '').trim(),
-    peso: (datos.peso || '').trim(),
-    activo: true,
+  const cuerpo = { nombre, especie }
+  if (raza) {
+    cuerpo.raza = raza
   }
 
-  const lista = [...asegurarMascotas(), nueva]
-  guardarLista(CLAVES.mascotas, lista)
-  return { ok: true, mascota: nueva }
+  // Solo el personal indica el cliente. El dueño queda asociado por su token.
+  if (datos.clienteId) {
+    cuerpo.clienteId = datos.clienteId
+  }
+
+  try {
+    const { data } = await clienteAxios.post('/mascotas', cuerpo)
+    return { ok: true, mascota: mascotaDesdeApi(data) }
+  } catch (error) {
+    return fallo(error)
+  }
 }
 
-export function actualizarMascota(id, datos, correoTutor) {
-  const lista = asegurarMascotas()
-  const indice = lista.findIndex((m) => m.id === id)
+export async function actualizarMascota(id, datos) {
+  const cuerpo = {}
 
-  if (indice === -1) {
-    return { ok: false, error: 'Mascota no encontrada.' }
+  if (datos.nombre !== undefined) {
+    cuerpo.nombre = (datos.nombre || '').trim()
+  }
+  if (datos.especie !== undefined) {
+    cuerpo.especie = (datos.especie || '').trim()
+  }
+  if (datos.raza !== undefined) {
+    cuerpo.raza = (datos.raza || '').trim() || null
+  }
+  if (datos.sexo) {
+    cuerpo.sexo = datos.sexo
+  }
+  if (datos.peso !== undefined && datos.peso !== '') {
+    cuerpo.pesoKg = Number(datos.peso)
   }
 
-  if ((lista[indice].tutorCorreo || '').toLowerCase() !== correoTutor.toLowerCase()) {
-    return { ok: false, error: 'No puedes editar mascotas de otro dueño.' }
+  try {
+    const { data } = await clienteAxios.patch(`/mascotas/${id}`, cuerpo)
+    return { ok: true, mascota: mascotaDesdeApi(data) }
+  } catch (error) {
+    return fallo(error)
   }
-
-  const actualizada = {
-    ...lista[indice],
-    nombre: (datos.nombre || lista[indice].nombre).trim(),
-    especie: (datos.especie || lista[indice].especie).trim(),
-    raza: (datos.raza || '').trim(),
-    sexo: (datos.sexo || '').trim(),
-    edad: (datos.edad || '').trim(),
-    peso: (datos.peso || '').trim(),
-  }
-
-  const copia = [...lista]
-  copia[indice] = actualizada
-  guardarLista(CLAVES.mascotas, copia)
-  return { ok: true, mascota: actualizada }
 }
 
-/** Desactiva sin borrar el historial asociado por id. */
-export function desactivarMascota(id, correoTutor) {
-  const lista = asegurarMascotas()
-  const indice = lista.findIndex((m) => m.id === id)
-
-  if (indice === -1) {
-    return { ok: false, error: 'Mascota no encontrada.' }
+/** La mascota queda inactiva. Las citas anteriores se conservan en la base. */
+export async function desactivarMascota(id) {
+  try {
+    await clienteAxios.patch(`/mascotas/${id}`, { activo: false })
+    return { ok: true }
+  } catch (error) {
+    return fallo(error)
   }
-
-  if ((lista[indice].tutorCorreo || '').toLowerCase() !== correoTutor.toLowerCase()) {
-    return { ok: false, error: 'No puedes desactivar mascotas de otro dueño.' }
-  }
-
-  const copia = [...lista]
-  copia[indice] = { ...copia[indice], activo: false }
-  guardarLista(CLAVES.mascotas, copia)
-  return { ok: true }
 }

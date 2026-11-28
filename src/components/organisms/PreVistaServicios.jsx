@@ -6,14 +6,18 @@ import { Link } from 'react-router-dom'
 
 import ServicePreviewCard from '../molecules/ServiciosPreviewCard'
 
-export default function ServicesPreview({ services }) {
+export default function ServicesPreview({ services, total = 0, aviso = '' }) {
   return (
     <section id="servicios" className="home-section home-section--soft">
       <Container fluid="xxl" className="px-3 px-lg-4">
         <div className="home-section-heading">
           <p className="home-eyebrow">Nuestros servicios</p>
           <h2>Servicios veterinarios</h2>
-          <p>Destacados del catálogo oficial (31 servicios en total).</p>
+          <p>
+            {aviso
+              ? aviso
+              : `Destacados del catálogo (${total} servicios publicados).`}
+          </p>
         </div>
 
         <Row xs={1} md={2} lg={3} className="g-4">

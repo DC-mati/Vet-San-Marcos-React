@@ -1,7 +1,7 @@
 /**
- * Estados de citas usados en la simulación.
- * PGVet usa AGENDADA, CONFIRMADA, CANCELADA y REALIZADA.
- * Aquí conservamos los textos ya guardados en localStorage.
+ * Textos de estado que muestra la interfaz.
+ * La API guarda pendiente, confirmada, atendida y cancelada.
+ * El DTO traduce atendida a Realizada.
  */
 
 export const ESTADOS_CITA = {

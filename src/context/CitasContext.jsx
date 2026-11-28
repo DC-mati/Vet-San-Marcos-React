@@ -2,85 +2,104 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react'
 
+import { useAuth } from './AuthContext'
 import {
-  actualizarEstadoCita,
+  cambiarEstadoCita,
+  cancelarCita,
   crearCita,
-  eliminarCita,
-  obtenerCitaPorId,
-  obtenerCitasPorCorreo,
-  obtenerTodasCitas,
-  proponerHorarioCita,
+  listarCitas,
 } from '../services/citasService'
 
 const CitasContext = createContext(null)
 
 export function CitasProvider({ children }) {
-  const [citas, setCitas] = useState(() => obtenerTodasCitas())
+  const { usuario } = useAuth()
+  const [citas, setCitas] = useState([])
+  const [cargando, setCargando] = useState(false)
+  const [errorCarga, setErrorCarga] = useState('')
 
-  const recargar = useCallback(() => {
-    setCitas(obtenerTodasCitas())
+  const recargar = useCallback(async () => {
+    if (!usuario) {
+      setCitas([])
+      setErrorCarga('')
+      return { ok: true, citas: [] }
+    }
+
+    setCargando(true)
+    const resultado = await listarCitas()
+    setCitas(resultado.citas || [])
+    setErrorCarga(resultado.ok ? '' : (resultado.error || 'No se pudieron cargar las citas.'))
+    setCargando(false)
+    return resultado
+  }, [usuario])
+
+  useEffect(() => {
+    recargar()
+  }, [recargar])
+
+  const solicitar = useCallback(async (datos) => {
+    const resultado = await crearCita(datos)
+    if (resultado.ok) {
+      await recargar()
+    }
+    return resultado
+  }, [recargar])
+
+  const cambiarEstado = useCallback(async (id, estado, extras) => {
+    const resultado = await cambiarEstadoCita(id, estado, extras)
+    if (resultado.ok) {
+      await recargar()
+    }
+    return resultado
+  }, [recargar])
+
+  const proponerHorario = useCallback(async () => {
+    return {
+      ok: false,
+      error: 'La API no guarda propuestas de horario. Confirma la cita con un veterinario o cancélala.',
+    }
   }, [])
 
-  const solicitar = useCallback(
-    (datos) => {
-      const resultado = crearCita(datos)
-      if (resultado.ok) {
-        recargar()
-      }
-      return resultado
-    },
-    [recargar],
+  const eliminar = useCallback(async (id) => {
+    const resultado = await cancelarCita(id)
+    if (resultado.ok) {
+      await recargar()
+    }
+    return resultado
+  }, [recargar])
+
+  const obtenerPorId = useCallback(
+    (id) => citas.find((cita) => cita.id === id) || null,
+    [citas],
   )
 
-  const cambiarEstado = useCallback(
-    (id, estado, extras) => {
-      const resultado = actualizarEstadoCita(id, estado, extras)
-      if (resultado.ok) {
-        recargar()
-      }
-      return resultado
-    },
-    [recargar],
-  )
-
-  const proponerHorario = useCallback(
-    (id, fecha, hora) => {
-      const resultado = proponerHorarioCita(id, fecha, hora)
-      if (resultado.ok) {
-        recargar()
-      }
-      return resultado
-    },
-    [recargar],
-  )
-
-  const eliminar = useCallback(
-    (id) => {
-      const resultado = eliminarCita(id)
-      if (resultado.ok) {
-        recargar()
-      }
-      return resultado
-    },
-    [recargar],
+  const porCorreo = useCallback(
+    (correo) => citas.filter(
+      (cita) => (cita.correoDueno || cita.tutorCorreo || '').toLowerCase()
+        === (correo || '').trim().toLowerCase(),
+    ),
+    [citas],
   )
 
   const valor = useMemo(
     () => ({
       citas,
+      cargando,
+      errorCarga,
       recargar,
       solicitar,
       cambiarEstado,
       proponerHorario,
       eliminar,
-      obtenerPorId: obtenerCitaPorId,
-      porCorreo: obtenerCitasPorCorreo,
+      obtenerPorId,
+      porCorreo,
     }),
-    [citas, recargar, solicitar, cambiarEstado, proponerHorario, eliminar],
+    [citas, cargando, errorCarga, recargar, solicitar, cambiarEstado, proponerHorario, eliminar, obtenerPorId, porCorreo],
   )
 
   return (
