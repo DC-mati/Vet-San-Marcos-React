@@ -10,6 +10,7 @@ import ListGroup from 'react-bootstrap/ListGroup'
 
 import TarjetaMetricaPanel from '../molecules/TarjetaMetricaPanel'
 import SeccionVacunacionTecnico from './SeccionVacunacionTecnico'
+import SeccionInventarioTecnico from './SeccionInventarioTecnico'
 import EtiquetaEstadoCita from '../atoms/EtiquetaEstadoCita'
 import AgendaRecepcionCalendario, {
   ListaCitasRecepcionMovil,
@@ -319,13 +320,7 @@ export default function TecnicoContenido() {
         )}
       </section>
 
-      <section aria-label="Inventario preparación">
-        <h2 className="h5 mb-3">Insumos e inventario</h2>
-        <Alert variant="secondary" className="small mb-0">
-          El inventario en PostgreSQL aún no está activo en este entorno. No se muestran stocks ni
-          alertas ficticias. La integración quedará para la fase de inventario.
-        </Alert>
-      </section>
+      <SeccionInventarioTecnico />
 
       <ModalDetalleCitaTecnico
         cita={citaActiva}
