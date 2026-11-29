@@ -5,8 +5,11 @@ import Button from 'react-bootstrap/Button'
 import Card from 'react-bootstrap/Card'
 import Col from 'react-bootstrap/Col'
 import Form from 'react-bootstrap/Form'
+import Nav from 'react-bootstrap/Nav'
 import Row from 'react-bootstrap/Row'
 import Spinner from 'react-bootstrap/Spinner'
+
+import SeccionVacunasClinica from './SeccionVacunasClinica'
 
 import {
   actualizarResumenClinico,
@@ -53,6 +56,7 @@ export default function FichaClinicaVeterinarioContenido({ mascotaId, citaId }) 
   const [alergias, setAlergias] = useState('')
   const [antecedentes, setAntecedentes] = useState('')
   const [formulario, setFormulario] = useState(CAMPOS_INICIALES)
+  const [pestaña, setPestaña] = useState('clinica')
 
   const recargar = useCallback(async () => {
     setCargando(true)
@@ -198,6 +202,49 @@ export default function FichaClinicaVeterinarioContenido({ mascotaId, citaId }) 
         </Card.Body>
       </Card>
 
+      <Nav variant="tabs" className="mb-3" role="tablist" aria-label="Secciones de ficha">
+        <Nav.Item role="presentation">
+          <Nav.Link
+            role="tab"
+            aria-selected={pestaña === 'clinica'}
+            active={pestaña === 'clinica'}
+            onClick={() => setPestaña('clinica')}
+            href="#ficha-clinica"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                setPestaña('clinica')
+              }
+            }}
+          >
+            Atención clínica
+          </Nav.Link>
+        </Nav.Item>
+        <Nav.Item role="presentation">
+          <Nav.Link
+            role="tab"
+            aria-selected={pestaña === 'vacunas'}
+            active={pestaña === 'vacunas'}
+            onClick={() => setPestaña('vacunas')}
+            href="#ficha-vacunas"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                setPestaña('vacunas')
+              }
+            }}
+          >
+            Vacunas
+          </Nav.Link>
+        </Nav.Item>
+      </Nav>
+
+      {pestaña === 'vacunas' ? (
+        <SeccionVacunasClinica mascotaId={mascotaId} citaId={citaId} puedeRegistrar />
+      ) : null}
+
+      {pestaña === 'clinica' ? (
+      <>
       <section className="mb-4" aria-labelledby="resumen-clinico-titulo">
         <h2 id="resumen-clinico-titulo" className="h5 mb-3">
           Resumen clínico
@@ -431,18 +478,11 @@ export default function FichaClinicaVeterinarioContenido({ mascotaId, citaId }) 
         </Col>
       </Row>
 
-      <section className="mb-4" aria-labelledby="vacunas-c2">
-        <h2 id="vacunas-c2" className="h6 text-muted">
-          Vacunación
-        </h2>
-        <Alert variant="secondary" className="small mb-0">
-          Historial de vacunas y lotes se integrará en Fase C2. No se muestran vacunas inventadas.
-        </Alert>
-      </section>
-
-      <Button as={Link} to="/veterinario" variant="primary">
+      <Button as={Link} to="/veterinario" variant="primary" className="mt-3">
         Volver a mi agenda
       </Button>
+      </>
+      ) : null}
     </>
   )
 }

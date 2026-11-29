@@ -32,6 +32,8 @@ import AdminRecepcionPage from './pages/AdminRecepcionPage'
 import VeterinarioDashboardPage from './pages/VeterinarioDashboardPage'
 import VeterinarioFichaPacientePage from './pages/VeterinarioFichaPacientePage'
 import TecnicoDashboardPage from './pages/TecnicoDashboardPage'
+import DuenoVacunasMascotaPage from './pages/DuenoVacunasMascotaPage'
+import TecnicoVacunacionMascotaPage from './pages/TecnicoVacunacionMascotaPage'
 import NosotrosPage from './pages/NosotrosPage'
 import ContactoPage from './pages/ContactoPage'
 import ScrollAlCambiarRuta from './components/ScrollAlCambiarRuta'
@@ -249,6 +251,22 @@ export default function App() {
         element={
           <RutaProtegida rolesPermitidos={['tecnico']}>
             <TecnicoDashboardPage />
+          </RutaProtegida>
+        }
+      />
+      <Route
+        path="/tecnico/vacunacion/:mascotaId"
+        element={
+          <RutaProtegida rolesPermitidos={['tecnico']}>
+            <TecnicoVacunacionMascotaPage />
+          </RutaProtegida>
+        }
+      />
+      <Route
+        path="/dueno/mis-mascotas/:mascotaId/vacunas"
+        element={
+          <RutaProtegida rolesPermitidos={['cliente']}>
+            <DuenoVacunasMascotaPage />
           </RutaProtegida>
         }
       />

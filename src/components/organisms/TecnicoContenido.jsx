@@ -9,6 +9,7 @@ import Spinner from 'react-bootstrap/Spinner'
 import ListGroup from 'react-bootstrap/ListGroup'
 
 import TarjetaMetricaPanel from '../molecules/TarjetaMetricaPanel'
+import SeccionVacunacionTecnico from './SeccionVacunacionTecnico'
 import EtiquetaEstadoCita from '../atoms/EtiquetaEstadoCita'
 import AgendaRecepcionCalendario, {
   ListaCitasRecepcionMovil,
@@ -168,6 +169,8 @@ export default function TecnicoContenido() {
           />
         </Col>
       </Row>
+
+      <SeccionVacunacionTecnico />
 
       {proxima && (
         <Card className="mb-4 border-primary border-2 shadow-sm">

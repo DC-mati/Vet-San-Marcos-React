@@ -13,6 +13,7 @@ import AgendaRecepcionCalendario, {
   ListaCitasRecepcionMovil,
 } from './AgendaRecepcionCalendario'
 import ModalDetalleCitaVeterinario from './ModalDetalleCitaVeterinario'
+import PanelProximasVacunasVeterinario from './PanelProximasVacunasVeterinario'
 import { useCitas } from '../../context/CitasContext'
 import { useAuth } from '../../context/AuthContext'
 import { useServicios } from '../../context/ServiciosContext'
@@ -145,6 +146,8 @@ export default function VeterinarioContenido() {
           />
         </Col>
       </Row>
+
+      <PanelProximasVacunasVeterinario />
 
       {proxima && (
         <Card className="mb-4 border-primary border-2 shadow-sm">
