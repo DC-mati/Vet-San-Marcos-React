@@ -22,6 +22,10 @@ vi.mock('../api/clienteAxios', () => {
         return { data: { veterinarios: [] } }
       }
 
+      if (url === '/usuarios/tecnicos') {
+        return { data: { tecnicos: [] } }
+      }
+
       return { data: [] }
     }),
     post: vi.fn(),

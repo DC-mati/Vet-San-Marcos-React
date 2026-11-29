@@ -28,5 +28,10 @@ describe('destinoLogin', () => {
     expect(adminEnDueno).toBe('/admin')
     expect(recepcionAdmin).toBe('/admin/recepcion')
     expect(recepcionistaEnAdmin).toBe('/recepcion')
+
+    const tecnicoOk = resolverDestinoTrasLogin('/tecnico', 'tecnico')
+    const adminEnTecnico = resolverDestinoTrasLogin('/tecnico', 'admin')
+    expect(tecnicoOk).toBe('/tecnico')
+    expect(adminEnTecnico).toBe('/admin')
   })
 })

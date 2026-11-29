@@ -20,6 +20,7 @@ import {
 } from '../../utils/validaciones'
 import { formatoPrecio } from '../../utils/formatoPrecio'
 import ResumenConfirmacionSolicitud from './ResumenConfirmacionSolicitud'
+import SelectorFranjasHorarias from '../molecules/SelectorFranjasHorarias'
 
 /**
  * Solicitud de cita en dos etapas: datos de la cita y confirmación con cuenta.
@@ -47,6 +48,7 @@ export default function FormularioSolicitudCita({
     codigoServicio: codigoInicial,
     fecha: '',
     hora: '',
+    fechaHoraIso: '',
     nombreDueno: valoresIniciales.nombreDueno || '',
     correo: valoresIniciales.correo || '',
     telefono: '',
@@ -110,14 +112,40 @@ export default function FormularioSolicitudCita({
     [datos, servicioSeleccionado, precioEstimado],
   )
 
+  const hoyIso = useMemo(() => {
+    const h = new Date()
+    const mes = String(h.getMonth() + 1).padStart(2, '0')
+    const dia = String(h.getDate()).padStart(2, '0')
+    return `${h.getFullYear()}-${mes}-${dia}`
+  }, [])
+
   const actualizarCampo = (campo, valor) => {
     setDatos((prev) => {
-      const next = { ...prev, [campo]: valor }
+      let next = { ...prev, [campo]: valor }
+      if (campo === 'fecha' || campo === 'codigoServicio') {
+        next = { ...next, hora: '', fechaHoraIso: '' }
+      }
+      if (campo === 'fueraHorario' && valor) {
+        next = { ...next, fechaHoraIso: '' }
+      }
       datosRef.current = next
       return next
     })
-    setErrores((prev) => ({ ...prev, [campo]: '' }))
+    setErrores((prev) => ({ ...prev, [campo]: '', hora: '' }))
     setMensaje('')
+  }
+
+  const elegirFranjaHoraria = (franja) => {
+    setDatos((prev) => {
+      const next = {
+        ...prev,
+        hora: franja.hora,
+        fechaHoraIso: franja.fechaHora,
+      }
+      datosRef.current = next
+      return next
+    })
+    setErrores((prev) => ({ ...prev, hora: '' }))
   }
 
   const elegirMascota = (id) => {
@@ -323,7 +351,19 @@ export default function FormularioSolicitudCita({
         return
       }
 
-      setMensaje(resultado.error || 'No se pudo enviar la solicitud.')
+      const textoError = resultado.error || 'No se pudo enviar la solicitud.'
+      setMensaje(textoError)
+      if (/reservado|ocupado|409/i.test(textoError)) {
+        setPaso(1)
+        setDatos((prev) => {
+          const next = { ...prev, hora: '', fechaHoraIso: '' }
+          datosRef.current = next
+          return next
+        })
+        setErrores({
+          hora: 'Este horario acaba de ser reservado. Elige otro disponible.',
+        })
+      }
     } catch (error) {
       setMensaje(
         error instanceof Error
@@ -440,22 +480,25 @@ export default function FormularioSolicitudCita({
           </Form.Group>
         )}
 
-        <div className="row">
-          <Form.Group className="mb-3 col-md-6">
-            <Form.Label>Fecha</Form.Label>
-            <Form.Control
-              type="date"
-              value={datos.fecha}
-              onChange={(e) => actualizarCampo('fecha', e.target.value)}
-              isInvalid={Boolean(errores.fecha)}
-            />
-            <Form.Control.Feedback type="invalid">
-              {errores.fecha}
-            </Form.Control.Feedback>
-          </Form.Group>
+        <Form.Group className="mb-3">
+          <Form.Label>Fecha</Form.Label>
+          <Form.Control
+            type="date"
+            value={datos.fecha}
+            min={hoyIso}
+            onChange={(e) => actualizarCampo('fecha', e.target.value)}
+            isInvalid={Boolean(errores.fecha)}
+          />
+          <Form.Control.Feedback type="invalid">
+            {errores.fecha}
+          </Form.Control.Feedback>
+        </Form.Group>
 
-          <Form.Group className="mb-3 col-md-6">
-            <Form.Label>Hora</Form.Label>
+        {servicioSeleccionado
+        && esServicioUrgencia(servicioSeleccionado)
+        && datos.fueraHorario ? (
+          <Form.Group className="mb-3">
+            <Form.Label>Hora solicitada (urgencia fuera de horario)</Form.Label>
             <Form.Control
               type="time"
               value={datos.hora}
@@ -466,7 +509,22 @@ export default function FormularioSolicitudCita({
               {errores.hora}
             </Form.Control.Feedback>
           </Form.Group>
-        </div>
+        ) : (
+          <Form.Group className="mb-3">
+            {errores.hora && (
+              <Alert variant="danger" className="small py-2">
+                {errores.hora}
+              </Alert>
+            )}
+            <SelectorFranjasHorarias
+              fecha={datos.fecha}
+              servicioId={datos.codigoServicio}
+              valor={datos.fechaHoraIso}
+              onElegir={elegirFranjaHoraria}
+              intervaloMs={45000}
+            />
+          </Form.Group>
+        )}
 
         <Form.Group className="mb-3">
           <Form.Label>Observaciones (opcional)</Form.Label>

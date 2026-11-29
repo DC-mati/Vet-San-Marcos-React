@@ -25,7 +25,8 @@ export function validarDatosNuevaCita(datos) {
     return { ok: false, error: errorFecha }
   }
 
-  if (!(datos.hora || '').trim()) {
+  const tieneFranja = Boolean((datos.fechaHoraIso || '').trim())
+  if (!tieneFranja && !(datos.hora || '').trim()) {
     return { ok: false, error: 'Indica la hora de la cita.' }
   }
 
@@ -50,7 +51,9 @@ export function validarDatosNuevaCita(datos) {
     return { ok: false, error: 'Indica el nombre de la mascota a registrar.' }
   }
 
-  const fechaHora = fechaHoraLocalAIso(datos.fecha, datos.hora)
+  const fechaHora = tieneFranja
+    ? datos.fechaHoraIso.trim()
+    : fechaHoraLocalAIso(datos.fecha, datos.hora)
   if (!fechaHora || new Date(fechaHora).getTime() <= Date.now()) {
     return { ok: false, error: 'La fecha y hora de la cita deben ser futuras.' }
   }
@@ -140,4 +143,20 @@ export async function cambiarEstadoCita(id, estadoVisible, extras = {}) {
  */
 export async function cancelarCita(id) {
   return cambiarEstadoCita(id, ESTADOS_CITA.cancelada)
+}
+
+export async function reagendarCita(id, { fechaHora, veterinarioId }) {
+  if (!id || !fechaHora) {
+    return { ok: false, error: 'Indica la nueva fecha y hora.' }
+  }
+  try {
+    const cuerpo = { fechaHora }
+    if (veterinarioId) {
+      cuerpo.veterinarioId = veterinarioId
+    }
+    const { data } = await clienteAxios.patch(`/citas/${id}/horario`, cuerpo)
+    return { ok: true, cita: citaDesdeApi(data.cita || data) }
+  } catch (error) {
+    return fallo(error)
+  }
 }

@@ -9,6 +9,7 @@ export const etiquetaRol = {
 
 export const enlacesAdmin = [
   { to: '/admin', texto: 'Dashboard' },
+  { to: '/admin/horarios', texto: 'Horarios de atención' },
   { to: '/admin/servicios', texto: 'Servicios' },
   { to: '/admin/citas', texto: 'Citas' },
   { to: '/admin/inventario', texto: 'Inventario' },
@@ -23,7 +24,7 @@ export const enlacesRecepcion = [
 ]
 
 export const enlacesVeterinario = [
-  { to: '/veterinario', texto: 'Agenda clínica' },
+  { to: '/veterinario', texto: 'Mi agenda' },
 ]
 
 export const enlacesTecnico = [
