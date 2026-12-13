@@ -7,12 +7,16 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencias y builds
 node_modules/
+dist/
+dist-ssr/
+coverage/
+
+# Configuración privada
 .env
 .env.*
 !.env.example
-dist/
-dist-ssr/
 *.local
 
 # Editor directories and files
@@ -26,14 +30,11 @@ dist-ssr/
 *.sln
 *.sw?
 
-# Reportes generados por Vitest
-coverage/
-
-# Documentación personal y material académico (no publicar)
+# El acta oficial se mantiene en backend/docs; evitar duplicarla en frontend
 docs/
-material-referencia/
 
-# Material académico suelto
+# Material de referencia y documentos académicos sueltos
+material-referencia/
 *.pdf
 *.docx
 *.xlsx
