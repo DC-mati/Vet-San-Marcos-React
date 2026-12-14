@@ -110,6 +110,13 @@ export default function PublicHeader() {
                 >
                   Mi panel
                 </NavLink>
+                <NavLink
+                  to="/perfil"
+                  className={enlaceNav}
+                  onClick={cerrarMenu}
+                >
+                  Mi perfil
+                </NavLink>
                 <Button
                   variant="outline-secondary"
                   size="sm"

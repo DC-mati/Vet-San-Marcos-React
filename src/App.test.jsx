@@ -70,6 +70,7 @@ describe('App', () => {
     // Assert: sidebar del panel dueño
     expect(dueno.getByText('Camila Rojas')).toBeInTheDocument()
     expect(dueno.getByRole('link', { name: 'Catálogo' })).toBeInTheDocument()
+    expect(dueno.getByRole('link', { name: 'Mi perfil' })).toBeInTheDocument()
     expect(dueno.getByLabelText(/buscar servicio/i)).toBeInTheDocument()
     dueno.unmount()
 
@@ -79,6 +80,7 @@ describe('App', () => {
 
     // Assert: menú administrativo visible
     expect(admin.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument()
+    expect(admin.getByRole('link', { name: 'Mi perfil' })).toBeInTheDocument()
     expect(admin.getByRole('link', { name: 'Recepción' })).toBeInTheDocument()
     expect(
       admin.getByRole('heading', { name: /panel de recepción/i }),
@@ -91,6 +93,7 @@ describe('App', () => {
 
     // Assert: navegación de recepción sin menú admin
     expect(recepcion.getByRole('link', { name: 'Gestión de citas' })).toBeInTheDocument()
+    expect(recepcion.getByRole('link', { name: 'Mi perfil' })).toBeInTheDocument()
     expect(recepcion.getByRole('link', { name: 'Pacientes' })).toBeInTheDocument()
     recepcion.unmount()
 
@@ -102,10 +105,26 @@ describe('App', () => {
     expect(bloqueo.getByLabelText(/correo electrónico/i)).toBeInTheDocument()
   })
 
+  it('abre Mi perfil para un dueño autenticado y exige sesión', async () => {
+    sesion('cliente', 'camila@correo.cl', 'Camila Rojas')
+    const perfil = renderApp('/perfil')
+    expect(
+      await perfil.findByRole('heading', { name: 'Mi perfil' }),
+    ).toBeInTheDocument()
+    expect(await perfil.findByLabelText('Nombre')).toBeInTheDocument()
+    expect(perfil.getByLabelText('Rol')).toBeDisabled()
+    perfil.unmount()
+
+    localStorage.removeItem(CLAVES.sesion)
+    const bloqueo = renderApp('/perfil')
+    expect(bloqueo.getByLabelText(/correo electrónico/i)).toBeInTheDocument()
+  })
+
   it('panel técnico solo para rol técnico y veterinario sin acceso cruzado', () => {
     sesion('tecnico', 'tecnico@sanmarcos.cl', 'Pablo Muñoz')
     const panel = renderApp('/tecnico')
     expect(panel.getByRole('heading', { name: /panel técnico/i })).toBeInTheDocument()
+    expect(panel.getByRole('link', { name: 'Mi perfil' })).toBeInTheDocument()
     expect(panel.getByRole('heading', { name: /mi agenda/i })).toBeInTheDocument()
     expect(
       panel.getByRole('heading', { name: /vacunas y procedimientos/i }),

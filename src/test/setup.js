@@ -26,6 +26,16 @@ vi.mock('../api/clienteAxios', () => {
         return { data: { tecnicos: [] } }
       }
 
+      if (typeof url === 'string' && url.startsWith('/usuarios/')) {
+        const texto = localStorage.getItem('vet_sesion')
+        if (!texto) {
+          const error = new Error('sin sesion')
+          error.response = { status: 401, data: { error: 'Debes iniciar sesión' } }
+          throw error
+        }
+        return { data: { usuario: JSON.parse(texto).usuario } }
+      }
+
       return { data: [] }
     }),
     post: vi.fn(),

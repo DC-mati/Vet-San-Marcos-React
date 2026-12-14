@@ -91,6 +91,18 @@ export default function ContactSection({ tituloPrincipal = false }) {
               Región de O'Higgins
             </p>
 
+            <iframe
+              className="home-contact__map"
+              title="Mapa referencial de Rancagua"
+              src="https://www.openstreetmap.org/export/embed.html?bbox=-70.82%2C-34.22%2C-70.66%2C-34.12&amp;layer=mapnik"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+            <p className="home-contact__map-nota">
+              Mapa referencial de la ciudad. El proyecto no registra una
+              dirección de calle de la clínica.
+            </p>
+
             <p>
               <strong>Atención:</strong> Perros, gatos,
               conejos y aves

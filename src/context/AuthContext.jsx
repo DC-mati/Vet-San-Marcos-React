@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react'
 
+import { guardarSesion, leerSesionCompleta } from '../api/sesion'
 import {
   cerrarSesion as cerrarSesionService,
   iniciarSesion,
@@ -15,6 +16,7 @@ import {
   registrarUsuario,
   rutaPorRol,
 } from '../services/authService'
+import { actualizarPerfilPropio } from '../services/usuariosService'
 
 const AuthContext = createContext(null)
 
@@ -73,6 +75,29 @@ export function AuthProvider({ children }) {
     setUsuario(null)
   }, [])
 
+  const actualizarPerfil = useCallback(async ({ nombre, correo }) => {
+    if (!usuario?.id) {
+      return { ok: false, error: 'No hay una sesión activa.' }
+    }
+
+    const resultado = await actualizarPerfilPropio(usuario.id, { nombre, correo })
+    if (!resultado.ok) {
+      return resultado
+    }
+
+    const guardada = leerSesionCompleta()
+    if (guardada?.accessToken) {
+      guardarSesion({
+        accessToken: guardada.accessToken,
+        expiraEn: guardada.expiraEn,
+        usuario: resultado.usuario,
+      })
+    }
+
+    setUsuario(resultado.usuario)
+    return resultado
+  }, [usuario])
+
   const valor = useMemo(
     () => ({
       usuario,
@@ -81,9 +106,10 @@ export function AuthProvider({ children }) {
       registro,
       registroYLogin,
       logout,
+      actualizarPerfil,
       rutaPorRol,
     }),
-    [usuario, login, registro, registroYLogin, logout],
+    [usuario, login, registro, registroYLogin, logout, actualizarPerfil],
   )
 
   return (

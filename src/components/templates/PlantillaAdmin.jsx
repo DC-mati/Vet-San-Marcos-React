@@ -77,7 +77,9 @@ export default function PlantillaAdmin({
         Veterinaria San Marcos
       </Link>
       <p className="small fw-semibold mb-0 mt-2">
-        {usuario?.nombre || usuario?.correo}
+        <Link to="/perfil" className="text-decoration-none">
+          {usuario?.nombre || usuario?.correo}
+        </Link>
       </p>
       <p className="small text-muted mb-0">{rolTexto}</p>
     </div>
