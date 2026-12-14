@@ -6,11 +6,10 @@
 
 Aplicación web para la gestión de servicios veterinarios, mascotas y solicitudes de citas. Desarrollada con React, Vite y Bootstrap, ofrece una experiencia responsive y espacios de trabajo organizados según el rol de cada usuario.
 
-Repositorio de esta entrega: [Vet-San-Marcos-React](https://github.com/hanaeruu/Vet-San-Marcos-React)  
-Rama con la API real: [`hana`](https://github.com/hanaeruu/Vet-San-Marcos-React/tree/hana)  
-Backend: [Vet-San-Marcos-Backend](https://github.com/hanaeruu/Vet-San-Marcos-Backend/tree/hana)
+Repositorio oficial frontend: [DC-mati/Vet-San-Marcos-React](https://github.com/DC-mati/Vet-San-Marcos-React) — rama **`main`** (EFT definitivo, Evaluación Final Transversal).  
+Repositorio oficial backend: [hanaeruu/Vet-San-Marcos-Backend](https://github.com/hanaeruu/Vet-San-Marcos-Backend) — rama **`main`**.
 
-La rama `main` de este repositorio conserva la interfaz anterior. La demostración de la Evaluación Parcial 3 usa `hana`.
+La rama `main` de ambos repositorios concentra el cierre del EFT: paneles por rol, citas con PostgreSQL, inventario, contacto y autenticación JWT. Las ramas históricas (`hana`, `feature/fase-d-inventario`) quedan como referencia de desarrollo; la entrega y el despliegue deben alinearse con `main`.
 
 React, Express y Swagger ya están publicados con Nginx en la EC2. PostgreSQL está en Amazon RDS. La dirección pública depende del laboratorio:
 
@@ -69,6 +68,7 @@ React, Express y Swagger ya están publicados con Nginx en la EC2. PostgreSQL es
 - Gestión de usuarios registrados en PostgreSQL
 - Gestión de citas
 - Inventario de medicamentos con alertas de stock bajo
+- Mensajes del formulario de contacto (`/admin/contacto`)
 - Acceso a recepción desde el panel admin (`/admin/recepcion`)
 - Reportes resumidos por estado, categorías de servicios e inventario
 
@@ -140,11 +140,13 @@ public/          # Favicon e íconos estáticos
 Requisitos: **Node.js 20.19+** o **22.12+** (compatible con Vite 8, según la [documentación oficial de Vite](https://vite.dev/guide/#)) y **npm**.
 
 ```bash
-git clone -b hana https://github.com/hanaeruu/Vet-San-Marcos-React.git
+git clone https://github.com/DC-mati/Vet-San-Marcos-React.git
 cd Vet-San-Marcos-React
 npm ci
 copy .env.example .env
 ```
+
+Clona la rama `main` (predeterminada). El backend se obtiene por separado desde [hanaeruu/Vet-San-Marcos-Backend](https://github.com/hanaeruu/Vet-San-Marcos-Backend).
 
 ---
 
@@ -204,7 +206,7 @@ El informe HTML de cobertura se genera en `coverage/` (excluido de Git). No se p
 
 ## Bitácora de desarrollo
 
-Registro del trabajo anterior. Los enlaces apuntan al repositorio histórico. La entrega actual se clona desde `hanaeruu`, rama `hana`.
+Registro del trabajo anterior. Los enlaces apuntan al repositorio histórico. La entrega EFT se clona desde **`main`** en `DC-mati/Vet-San-Marcos-React` y `hanaeruu/Vet-San-Marcos-Backend`.
 
 | Fecha | Responsable | Actividad realizada | Evidencia |
 |-------|-------------|---------------------|-----------|
@@ -248,9 +250,9 @@ El frontend habla con el backend real mediante Axios. En Windows, `VITE_API_BASE
 
 Copia `.env.example` a `.env` antes de `npm run dev`.
 
-Flujos conectados: registro, inicio de sesión, recuperación de sesión con `GET /api/auth/me`, cierre de sesión local, catálogo de servicios, mascotas, citas y usuarios de administración.
+Flujos conectados: registro, inicio de sesión, recuperación de sesión con `GET /api/v1/auth/me`, cierre de sesión local, catálogo de servicios, mascotas, citas, inventario, mensajes de contacto y usuarios de administración.
 
-El inventario y el blog siguen en el navegador porque la API no tiene esos recursos. La pantalla de citas no ofrece «Proponer horario»: ese estado no existe en PostgreSQL. Recepción y administración confirman con un veterinario o cancelan la cita.
+El blog usa contenido estático en el frontend. La pantalla de citas no ofrece «Proponer horario»: ese estado no existe en PostgreSQL. Recepción y administración confirman con un veterinario o cancelan la cita.
 
 Los DTO traducen la respuesta de Express al estado de React. Un HTTP 409, por ejemplo un veterinario con el horario ocupado, se muestra con el texto que envía la API. Swagger se abre en `/api/docs/` del mismo host. En público es `http://IP_PUBLICA_EC2/api/docs/`. Por el túnel de desarrollo es `http://127.0.0.1:3001/api/docs/`.
 
@@ -269,7 +271,6 @@ La IP pública la muestra AWS Academy y cambia al reiniciar el laboratorio. Si e
 ## Limitaciones técnicas
 
 - La publicación pública es HTTP temporal. No cifra contraseñas ni el JWT.
-- El inventario de medicamentos no tiene endpoint.
 - No hay pagos en línea ni notificaciones por correo o SMS.
 - Para editar mascotas, RDS debe conceder `UPDATE` sobre `mascotas` a la cuenta de la aplicación.
 - El catálogo público solo muestra servicios activos. El personal autenticado también ve los inactivos.
