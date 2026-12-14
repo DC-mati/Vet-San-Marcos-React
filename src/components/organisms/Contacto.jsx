@@ -1,9 +1,12 @@
-import { useState } from 'react';
 
-import Container from 'react-bootstrap/Container';
-import Form from 'react-bootstrap/Form';
-import Button from 'react-bootstrap/Button';
-import Alert from 'react-bootstrap/Alert';
+import { useState } from 'react'
+
+import Container from 'react-bootstrap/Container'
+import Form from 'react-bootstrap/Form'
+import Button from 'react-bootstrap/Button'
+import Alert from 'react-bootstrap/Alert'
+
+import { enviarMensajeContacto } from '../../services/contactoService'
 
 const datosIniciales = {
   nombre: '',
@@ -11,81 +14,59 @@ const datosIniciales = {
   telefono: '',
   motivo: '',
   mensaje: '',
-};
+}
 
 /**
  * @param {boolean} tituloPrincipal - true en /contacto (H1), false en Inicio (H2)
  */
 export default function ContactSection({ tituloPrincipal = false }) {
   const Titulo = tituloPrincipal ? 'h1' : 'h2'
-  const [datos, setDatos] = useState(datosIniciales);
-  const [estado, setEstado] = useState(null);
+
+  const [datos, setDatos] = useState(datosIniciales)
+  const [estado, setEstado] = useState(null)
+  const [enviando, setEnviando] = useState(false)
 
   function actualizarCampo(evento) {
-    const { name, value } = evento.target;
+    const { name, value } = evento.target
 
     setDatos((actuales) => ({
       ...actuales,
       [name]: value,
-    }));
+    }))
   }
 
-  function handleSubmit(evento) {
-    evento.preventDefault();
-    setEstado(null);
+  async function handleSubmit(evento) {
+    evento.preventDefault()
 
-    const nombre = datos.nombre.trim();
-    const correo = datos.correo.trim();
-    const texto = datos.mensaje.trim();
+    if (enviando) return
 
-    if (!nombre || !correo || !datos.motivo || !texto) {
-      setEstado({
-        tipo: 'danger',
-        texto: 'Completa los campos obligatorios.',
-      });
-      return;
-    }
-
-    if (!correo.includes('@') || !correo.includes('.')) {
-      setEstado({
-        tipo: 'danger',
-        texto: 'Escribe un correo válido.',
-      });
-      return;
-    }
+    setEstado(null)
+    setEnviando(true)
 
     try {
-      const guardadas = localStorage.getItem('vet_contact_messages');
-      const anteriores = guardadas ? JSON.parse(guardadas) : [];
+      const resultado = await enviarMensajeContacto(datos)
 
-      if (!Array.isArray(anteriores)) {
-        throw new Error('Formato de consultas inválido');
+      if (!resultado.ok) {
+        setEstado({
+          tipo: 'danger',
+          texto: resultado.error,
+        })
+        return
       }
 
-      const nuevaConsulta = {
-        nombre,
-        correo,
-        telefono: datos.telefono.trim(),
-        motivo: datos.motivo,
-        mensaje: texto,
-      };
-
-      localStorage.setItem(
-        'vet_contact_messages',
-        JSON.stringify([...anteriores, nuevaConsulta])
-      );
-
-      setDatos({ ...datosIniciales });
+      setDatos({ ...datosIniciales })
 
       setEstado({
         tipo: 'success',
-        texto: 'Consulta registrada correctamente.',
-      });
+        texto: 'Tu consulta fue enviada correctamente. Gracias por contactarnos.',
+      })
     } catch {
       setEstado({
         tipo: 'danger',
-        texto: 'No se pudo guardar la consulta en este navegador.',
-      });
+        texto: 'No se pudo enviar la consulta. Inténtalo nuevamente.',
+      })
+    } finally {
+      setEnviando(false)
     }
   }
 
@@ -124,7 +105,9 @@ export default function ContactSection({ tituloPrincipal = false }) {
                   name="nombre"
                   value={datos.nombre}
                   onChange={actualizarCampo}
+                  maxLength={100}
                   required
+                  disabled={enviando}
                 />
               </Form.Group>
 
@@ -135,7 +118,9 @@ export default function ContactSection({ tituloPrincipal = false }) {
                   type="email"
                   value={datos.correo}
                   onChange={actualizarCampo}
+                  maxLength={254}
                   required
+                  disabled={enviando}
                 />
               </Form.Group>
 
@@ -146,6 +131,8 @@ export default function ContactSection({ tituloPrincipal = false }) {
                   type="tel"
                   value={datos.telefono}
                   onChange={actualizarCampo}
+                  maxLength={40}
+                  disabled={enviando}
                 />
               </Form.Group>
 
@@ -156,6 +143,7 @@ export default function ContactSection({ tituloPrincipal = false }) {
                   value={datos.motivo}
                   onChange={actualizarCampo}
                   required
+                  disabled={enviando}
                 >
                   <option value="">Selecciona una opción</option>
                   <option value="Cita">Consulta por cita</option>
@@ -173,23 +161,33 @@ export default function ContactSection({ tituloPrincipal = false }) {
                   name="mensaje"
                   value={datos.mensaje}
                   onChange={actualizarCampo}
+                  maxLength={5000}
                   required
+                  disabled={enviando}
                 />
               </Form.Group>
 
               {estado && (
-                <Alert variant={estado.tipo} role="status">
+                <Alert
+                  variant={estado.tipo}
+                  role={estado.tipo === 'danger' ? 'alert' : 'status'}
+                  aria-live="polite"
+                >
                   {estado.texto}
                 </Alert>
               )}
 
-              <Button type="submit" variant="primary">
-                Enviar consulta
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={enviando}
+              >
+                {enviando ? 'Enviando consulta...' : 'Enviar consulta'}
               </Button>
             </Form>
           </div>
         </div>
       </Container>
     </section>
-  );
+  )
 }

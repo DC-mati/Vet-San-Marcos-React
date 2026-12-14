@@ -30,7 +30,7 @@ export function validarDatosNuevaCita(datos) {
     return { ok: false, error: 'Indica la hora de la cita.' }
   }
 
-  const servicioId = (datos.codigoServicio || datos.servicioId || '').trim()
+  const servicioId = (datos.servicioId || datos.codigoServicio || '').trim()
   if (!UUID.test(servicioId)) {
     return { ok: false, error: 'Selecciona un servicio válido.' }
   }

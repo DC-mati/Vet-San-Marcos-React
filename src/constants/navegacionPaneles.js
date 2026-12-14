@@ -14,6 +14,7 @@ export const enlacesAdmin = [
   { to: '/admin/citas', texto: 'Citas' },
   { to: '/admin/inventario', texto: 'Inventario' },
   { to: '/admin/usuarios', texto: 'Usuarios' },
+  { to: '/admin/contacto', texto: 'Contacto' },
   { to: '/admin/reportes', texto: 'Reportes' },
   { to: '/admin/recepcion', texto: 'Recepción' },
 ]

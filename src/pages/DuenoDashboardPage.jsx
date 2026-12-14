@@ -14,7 +14,7 @@ import { useCitas } from '../context/CitasContext'
 import { useMascotas } from '../context/MascotasContext'
 import { useTituloPagina } from '../hooks/useTitulodePagina'
 import {
-  filtrarCitasPorCorreo,
+  filtrarCitasDelDueno,
   listarProximasCitas,
   resumenCitasDueno,
 } from '../utils/citasDueno'
@@ -32,8 +32,8 @@ export default function DuenoDashboardPage() {
   }, [usuario?.correo, recargar])
 
   const citasDelDueno = useMemo(
-    () => filtrarCitasPorCorreo(citas, usuario?.correo),
-    [citas, usuario?.correo],
+    () => filtrarCitasDelDueno(citas, usuario),
+    [citas, usuario],
   )
 
   const resumen = useMemo(

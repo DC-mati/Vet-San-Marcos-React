@@ -312,6 +312,7 @@ export default function FormularioSolicitudCita({
           ? (usuario?.nombre || datosConfirmacion.nombreDueno || '')
           : (datosConfirmacion.nombreDueno || ''),
         nombreServicio: servicioConfirmacion?.nombre || '',
+        servicioId: servicioConfirmacion?.id || '',
         precioEstimado: precioConfirmacion,
         registrarMascotaEnFlujo: !datosConfirmacion.mascotaId,
       }
@@ -518,7 +519,7 @@ export default function FormularioSolicitudCita({
             )}
             <SelectorFranjasHorarias
               fecha={datos.fecha}
-              servicioId={datos.codigoServicio}
+              servicioId={servicioSeleccionado?.id ?? ''}
               valor={datos.fechaHoraIso}
               onElegir={elegirFranjaHoraria}
               intervaloMs={45000}

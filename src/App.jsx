@@ -22,6 +22,7 @@ import AdminCitasPage from './pages/AdminCitasPage'
 import AdminUsuariosPage from './pages/AdminUsuariosPage'
 import AdminInventarioPage from './pages/AdminInventarioPage'
 import AdminReportesPage from './pages/AdminReportesPage'
+import AdminContactoPage from './pages/AdminContactoPage'
 import AdminHorariosAtencionPage from './pages/AdminHorariosAtencionPage'
 import DuenoMascotasPage from './pages/DuenoMascotasPage'
 import DuenoCatalogoPage from './pages/DuenoCatalogoPage'
@@ -200,6 +201,14 @@ export default function App() {
         element={
           <RutaProtegida rolesPermitidos={['admin']}>
             <AdminReportesPage />
+          </RutaProtegida>
+        }
+      />
+      <Route
+        path="/admin/contacto"
+        element={
+          <RutaProtegida rolesPermitidos={['admin']}>
+            <AdminContactoPage />
           </RutaProtegida>
         }
       />

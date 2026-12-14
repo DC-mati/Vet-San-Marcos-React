@@ -41,9 +41,41 @@ export function filtrarCitasPorCorreo(citas, correoUsuario) {
     return []
   }
 
-  return citas.filter(
-    (cita) => (cita.correoDueno || '').toLowerCase() === correo,
-  )
+  return citas.filter((cita) => {
+    const dueno = (cita.correoDueno || cita.tutorCorreo || '').trim().toLowerCase()
+    return dueno === correo
+  })
+}
+
+/**
+ * Citas visibles en el panel del dueño.
+ * Con rol cliente, GET /citas ya filtra por cliente_id en el servidor.
+ */
+export function filtrarCitasDelDueno(citas, usuario) {
+  if (!usuario) {
+    return []
+  }
+
+  if (usuario.rol === 'cliente') {
+    const clienteId = (usuario.clienteId || '').trim()
+    if (clienteId) {
+      const porCliente = citas.filter(
+        (cita) => (cita.clienteId || '').trim() === clienteId,
+      )
+      if (porCliente.length > 0) {
+        return porCliente
+      }
+    }
+
+    const porCorreo = filtrarCitasPorCorreo(citas, usuario.correo)
+    if (porCorreo.length > 0) {
+      return porCorreo
+    }
+
+    return citas
+  }
+
+  return filtrarCitasPorCorreo(citas, usuario.correo)
 }
 
 /** Resumen numérico real a partir de las citas del dueño. */

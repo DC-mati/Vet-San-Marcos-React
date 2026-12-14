@@ -25,10 +25,26 @@ export default defineConfig(({ command }) => ({
   appType: 'spa',
   plugins: [react(), copia404ParaPaginas()],
 
+  server: {
+    host: '127.0.0.1',
+    port: 5173,
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:3100',
+        changeOrigin: true,
+      },
+    },
+  },
+
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.js'],
     clearMocks: true,
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/_worktree-main/**',
+    ],
 
     coverage: {
       provider: 'v8',
