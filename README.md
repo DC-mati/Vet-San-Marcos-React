@@ -4,22 +4,57 @@
 
 # Veterinaria San Marcos
 
-Aplicación web para la gestión de servicios veterinarios, mascotas y solicitudes de citas. Desarrollada con React, Vite y Bootstrap, ofrece una experiencia responsive y espacios de trabajo organizados según el rol de cada usuario.
+Aplicación web para la gestión de servicios veterinarios, mascotas y solicitudes de citas. El equipo formado por Hanael Echeverría y Matías Soto desarrolló el sistema con React, Vite, Bootstrap, Express, JWT y PostgreSQL. La interfaz es responsive y organiza el trabajo según el rol de cada usuario.
 
-Repositorio oficial frontend: [DC-mati/Vet-San-Marcos-React](https://github.com/DC-mati/Vet-San-Marcos-React) — rama **`main`** (EFT definitivo, Evaluación Final Transversal).  
-Repositorio oficial backend: [hanaeruu/Vet-San-Marcos-Backend](https://github.com/hanaeruu/Vet-San-Marcos-Backend) — rama **`main`**.
+Este README describe la **versión definitiva del EFT** publicada en las ramas `main` oficiales. No describe un procedimiento de entrega basado en el laboratorio AWS anterior.
 
-La rama `main` de ambos repositorios concentra el cierre del EFT: paneles por rol, citas con PostgreSQL, inventario, contacto y autenticación JWT. Las ramas históricas (`hana`, `feature/fase-d-inventario`) quedan como referencia de desarrollo; la entrega y el despliegue deben alinearse con `main`.
+Repositorio oficial frontend: [DC-mati/Vet-San-Marcos-React](https://github.com/DC-mati/Vet-San-Marcos-React) (rama **`main`**).
+Repositorio oficial backend: [hanaeruu/Vet-San-Marcos-Backend](https://github.com/hanaeruu/Vet-San-Marcos-Backend) (rama **`main`**).
 
-React, Express y Swagger ya están publicados con Nginx en la EC2. PostgreSQL está en Amazon RDS. La dirección pública depende del laboratorio:
+La rama `main` de ambos repositorios concentra el cierre de la Evaluación Final Transversal: paneles por rol, citas persistidas en PostgreSQL, inventario, contacto, autenticación JWT y la pantalla Mi perfil. Las ramas históricas (`hana`, `feature/fase-d-inventario` y otras) quedan como referencia de desarrollo. La entrega y la ejecución actual deben alinearse con `main`.
+
+---
+
+## Cómo ejecutar el EFT en local
+
+Esta es la forma actual de revisar el sistema en un computador de desarrollo.
 
 | Uso | Dirección |
 |---|---|
-| Frontend | `http://IP_PUBLICA_EC2/` |
-| API | `http://IP_PUBLICA_EC2/api` |
-| Swagger | `http://IP_PUBLICA_EC2/api/docs/` |
+| Frontend (Vite) | `http://127.0.0.1:5173/` |
+| API Express | `http://127.0.0.1:3101/` |
+| Swagger local | `http://127.0.0.1:3101/api/docs/` |
+| PostgreSQL | puerto `5432` |
 
-`IP_PUBLICA_EC2` es la IP que muestra AWS Academy. Cambia si el laboratorio se reinicia. El laboratorio tiene que estar encendido. Nginx sirve el frontend y systemd inicia Express. La publicación es HTTP temporal: no cifra credenciales y no debe usarse con cuentas o datos sensibles.
+El frontend escucha en el puerto **5173**. En `vite.config.js`, Vite reenvía `/api` hacia `http://127.0.0.1:3101`. Axios usa `/api/v1` cuando no hay otra base configurada. El backend de este cierre se ejecutó en el puerto **3101** para no chocar con otros programas en Windows. PostgreSQL permanece en **5432**.
+
+El archivo `.env.example` del frontend todavía muestra `http://127.0.0.1:3001/api/v1`. Ese valor corresponde al **túnel SSH del laboratorio AWS anterior**, no al procedimiento local del EFT definitivo. El `.env.example` del backend declara `PORT=3000` como valor por defecto de Express. En este cierre se usó 3101 de forma local, de acuerdo con el proxy de Vite.
+
+Requisitos: **Node.js 20.19+** o **22.12+** (según la [documentación oficial de Vite](https://vite.dev/guide/#)) y **npm**.
+
+```bash
+git clone https://github.com/DC-mati/Vet-San-Marcos-React.git
+cd Vet-San-Marcos-React
+npm ci
+```
+
+El backend se clona por separado desde [hanaeruu/Vet-San-Marcos-Backend](https://github.com/hanaeruu/Vet-San-Marcos-Backend), rama `main`. Cada proyecto usa su propio archivo de entorno local. No se versionan secretos.
+
+Frontend:
+
+```bash
+npm run dev
+```
+
+La consola de Vite muestra `http://127.0.0.1:5173/`. En desarrollo se puede recargar `/dueno`, `/login`, `/perfil` u otro panel. El build de producción usa la raíz `/`.
+
+Lint y pruebas:
+
+```bash
+npm run lint
+npm run test:run
+npm run test:cov
+```
 
 ---
 
@@ -33,7 +68,16 @@ React, Express y Swagger ya están publicados con Nginx en la EC2. PostgreSQL es
 - Detalle de cada servicio
 - Blog informativo
 - Nosotros y contacto
+- Mapa referencial de Rancagua en Contacto (no representa una dirección de calle de la clínica)
 - Inicio de sesión y registro de dueños
+
+### Cuenta autenticada
+
+- Pantalla **Mi perfil** en `/perfil`
+- Consulta de nombre, correo y rol
+- Actualización de nombre y correo mediante `PATCH /api/v1/usuarios/:id`
+- El rol se muestra solo lectura. No se modifica desde esta pantalla
+- Acceso desde la navegación autenticada de cada rol
 
 ### Dueño de mascota
 
@@ -88,6 +132,8 @@ React, Express y Swagger ya están publicados con Nginx en la EC2. PostgreSQL es
 | Axios | Cliente HTTP hacia la API Express, con JWT |
 | Vitest | Ejecución de pruebas unitarias e integración ligera |
 | Testing Library | Renderizado y aserciones orientadas al usuario |
+| Express | API REST del backend oficial |
+| PostgreSQL | Persistencia de usuarios, citas, mascotas, inventario y contacto |
 | Git y GitHub | Control de versiones y trabajo colaborativo en ramas |
 
 ---
@@ -135,56 +181,13 @@ public/          # Favicon e íconos estáticos
 
 ---
 
-## Instalación
-
-Requisitos: **Node.js 20.19+** o **22.12+** (compatible con Vite 8, según la [documentación oficial de Vite](https://vite.dev/guide/#)) y **npm**.
-
-```bash
-git clone https://github.com/DC-mati/Vet-San-Marcos-React.git
-cd Vet-San-Marcos-React
-npm ci
-copy .env.example .env
-```
-
-Clona la rama `main` (predeterminada). El backend se obtiene por separado desde [hanaeruu/Vet-San-Marcos-Backend](https://github.com/hanaeruu/Vet-San-Marcos-Backend).
-
----
-
-## Ejecución
-
-Modo desarrollo:
-
-```bash
-npm run dev
-```
-
-Abre en el navegador la URL que muestra Vite en consola (habitualmente `http://localhost:5173`).
-
-En desarrollo la aplicación vive en `http://localhost:5173/` y se puede recargar `/dueno`, `/login` o un panel. El build de producción usa la raíz `/`. Nginx entrega `index.html` cuando el navegador recarga una ruta de React.
-
-Para generar el build que Nginx publica, Axios debe llamar a `/api`. En PowerShell:
-
-```powershell
-$env:VITE_API_BASE_URL='/api'
-npm run build
-npm run preview
-```
-
-En bash: `VITE_API_BASE_URL=/api npm run build`. El `.env` de desarrollo puede seguir apuntando al túnel y no se modifica con este comando.
-
-Lint:
-
-```bash
-npm run lint
-```
-
----
-
 ## Pruebas unitarias
 
 La suite activa utiliza **Vitest**, **Testing Library** y el patrón **Arrange, Act, Assert** en español. Cada archivo `.test.js` o `.test.jsx` está junto al módulo que verifica.
 
-La suite cubre servicios, utilidades, el manejo de errores HTTP y que la agenda no ofrezca proponer un horario.
+La suite cubre servicios, utilidades, el manejo de errores HTTP, la pantalla Mi perfil, el mapa referencial de Contacto y que la agenda no ofrezca proponer un horario.
+
+En el cierre de este frontend se ejecutó `npm run test:run` con **55 pruebas aprobadas de 55**. El build de Vite (`npm run build`) también terminó de forma correcta. Esos resultados corresponden a la corrida local documentada para esta entrega.
 
 ```bash
 npm run test:run
@@ -202,11 +205,71 @@ El informe HTML de cobertura se genera en `coverage/` (excluido de Git). No se p
 | Hanael Echeverría | ha.echeverria@duocuc.cl |
 | Matías Soto | mat.sotoz@duocuc.cl |
 
+El trabajo se desarrolló de forma conjunta. La bitácora conserva el registro histórico de commits. No reemplaza la autoría compartida de la entrega.
+
+---
+
+## Cuentas y autenticación
+
+El inicio de sesión usa las cuentas guardadas en PostgreSQL. La API valida el JWT en las rutas protegidas. Una sesión válida se conserva al recargar mientras el token no venza. La contraseña de la maqueta anterior no abre la API actual.
+
+---
+
+## Conexión con la API
+
+El frontend habla con el backend real mediante Axios. Las rutas versionadas viven bajo `/api/v1`. Express también mantiene compatibilidad temporal con el prefijo `/api`.
+
+Flujos conectados en el EFT definitivo:
+
+| Recurso | Rutas principales |
+|---------|-------------------|
+| Autenticación | `POST /api/v1/auth/registro`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me` |
+| Perfil | `GET /api/v1/usuarios/:id`, `PATCH /api/v1/usuarios/:id` (nombre y correo) |
+| Usuarios (admin) | `GET /api/v1/usuarios`, `POST /api/v1/usuarios`, `PUT /api/v1/usuarios/:id` (rol) |
+| Servicios | `GET /api/v1/servicios` y operaciones autenticadas de alta, edición y baja |
+| Mascotas | `GET /api/v1/mascotas`, `POST /api/v1/mascotas`, `PATCH /api/v1/mascotas/:id` |
+| Citas | `GET /api/v1/citas`, `POST /api/v1/citas`, `PATCH /api/v1/citas/:id/estado` |
+| Inventario | `GET /api/v1/inventario/productos`, alertas y movimientos |
+| Contacto | `POST /api/v1/contacto`, listado y cambio de estado para administración |
+
+El blog usa contenido estático en el frontend. La pantalla de citas no ofrece «Proponer horario»: ese estado no existe en PostgreSQL. Recepción y administración confirman con un veterinario o cancelan la cita.
+
+Los DTO traducen la respuesta de Express al estado de React. Un HTTP 409, por ejemplo un veterinario con el horario ocupado, se muestra con el texto que envía la API. Swagger se abre en `/api/docs/` del mismo host de la API. En local: `http://127.0.0.1:3101/api/docs/`.
+
+---
+
+## Despliegue AWS anterior
+
+React, Express y Swagger se publicaron en un laboratorio de AWS Academy con Nginx en EC2 y PostgreSQL en Amazon RDS. Esa publicación **corresponde a una versión anterior**. No constituye evidencia del EFT definitivo publicado en `main`.
+
+Mientras el laboratorio esté encendido, esas direcciones pueden responder. La IP pública cambia si el laboratorio se reinicia.
+
+| Uso histórico | Dirección |
+|---|---|
+| Frontend publicado en el laboratorio | `http://IP_PUBLICA_EC2/` |
+| API publicada en el laboratorio | `http://IP_PUBLICA_EC2/api` |
+| Swagger publicado en el laboratorio | `http://IP_PUBLICA_EC2/api/docs/` |
+| Túnel SSH usado en Windows | `http://127.0.0.1:3001/api` |
+
+`IP_PUBLICA_EC2` es la IP que muestra AWS Academy. Nginx servía el frontend y systemd iniciaba Express. La publicación es HTTP temporal: no cifra credenciales y no debe usarse con cuentas o datos sensibles. El puerto **3001** es el túnel hacia Express en la EC2, no el puerto del frontend Vite ni el de la API local del EFT.
+
+El historial de desarrollo (ramas `hana`, túnel 3001, laboratorio AWS) se conserva más abajo. No es el procedimiento actual de ejecución.
+
+---
+
+## Entrega y evidencias
+
+Carpeta principal de evidencias en Google Drive:
+
+[https://drive.google.com/drive/folders/1wFuyeE7WMZUbCEmJbqaacSZsU9rXCeDW?usp=drive_link](https://drive.google.com/drive/folders/1wFuyeE7WMZUbCEmJbqaacSZsU9rXCeDW?usp=drive_link)
+
+Los archivos definitivos de la entrega y el video MP4 **todavía se están preparando**. Los enlaces finales deben incorporarse y verificarse antes de la entrega. Este README no afirma que el video ya esté disponible.
+
 ---
 
 ## Bitácora de desarrollo
 
-Registro del trabajo anterior. Los enlaces apuntan al repositorio histórico. La entrega EFT se clona desde **`main`** en `DC-mati/Vet-San-Marcos-React` y `hanaeruu/Vet-San-Marcos-Backend`.
+Registro del trabajo anterior. Los enlaces apuntan a commits históricos. La entrega EFT se clona desde **`main`** en `DC-mati/Vet-San-Marcos-React` y `hanaeruu/Vet-San-Marcos-Backend`.
 
 | Fecha | Responsable | Actividad realizada | Evidencia |
 |-------|-------------|---------------------|-----------|
@@ -238,39 +301,11 @@ Registro del trabajo anterior. Los enlaces apuntan al repositorio histórico. La
 
 ---
 
-## Cuentas
-
-El inicio de sesión usa las cuentas guardadas en PostgreSQL. La contraseña de la maqueta anterior no abre la API. Una sesión válida se conserva al recargar mientras el JWT no venza.
-
----
-
-## Conexión con la API
-
-El frontend habla con el backend real mediante Axios. En Windows, `VITE_API_BASE_URL` apunta a `http://127.0.0.1:3001/api`. El puerto 3000 de Windows no se usa. El build que Nginx ya sirve usa `/api`.
-
-Copia `.env.example` a `.env` antes de `npm run dev`.
-
-Flujos conectados: registro, inicio de sesión, recuperación de sesión con `GET /api/v1/auth/me`, cierre de sesión local, catálogo de servicios, mascotas, citas, inventario, mensajes de contacto y usuarios de administración.
-
-El blog usa contenido estático en el frontend. La pantalla de citas no ofrece «Proponer horario»: ese estado no existe en PostgreSQL. Recepción y administración confirman con un veterinario o cancelan la cita.
-
-Los DTO traducen la respuesta de Express al estado de React. Un HTTP 409, por ejemplo un veterinario con el horario ocupado, se muestra con el texto que envía la API. Swagger se abre en `/api/docs/` del mismo host. En público es `http://IP_PUBLICA_EC2/api/docs/`. Por el túnel de desarrollo es `http://127.0.0.1:3001/api/docs/`.
-
-## Direcciones
-
-| Uso | Dirección |
-|---|---|
-| Frontend público | `http://IP_PUBLICA_EC2/` |
-| API pública | `http://IP_PUBLICA_EC2/api` |
-| Swagger público | `http://IP_PUBLICA_EC2/api/docs/` |
-| React en desarrollo | `http://localhost:5173/` |
-| API por el túnel | `http://127.0.0.1:3001/api` |
-
-La IP pública la muestra AWS Academy y cambia al reiniciar el laboratorio. Si el laboratorio está apagado, esas direcciones no responden. HTTP no cifra las credenciales.
-
 ## Limitaciones técnicas
 
-- La publicación pública es HTTP temporal. No cifra contraseñas ni el JWT.
+- El EFT definitivo se revisa en local sobre `main`. El laboratorio AWS documentado arriba es una publicación anterior.
+- La publicación pública del laboratorio es HTTP temporal. No cifra contraseñas ni el JWT.
 - No hay pagos en línea ni notificaciones por correo o SMS.
-- Para editar mascotas, RDS debe conceder `UPDATE` sobre `mascotas` a la cuenta de la aplicación.
+- Para editar mascotas, PostgreSQL debe conceder `UPDATE` sobre `mascotas` a la cuenta de la aplicación.
 - El catálogo público solo muestra servicios activos. El personal autenticado también ve los inactivos.
+- Contacto muestra un mapa referencial de Rancagua. El proyecto no registra una dirección de calle de la clínica.
