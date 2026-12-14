@@ -101,4 +101,26 @@ describe('App', () => {
     // Assert: redirección al login
     expect(bloqueo.getByLabelText(/correo electrónico/i)).toBeInTheDocument()
   })
+
+  it('panel técnico solo para rol técnico y veterinario sin acceso cruzado', () => {
+    sesion('tecnico', 'tecnico@sanmarcos.cl', 'Pablo Muñoz')
+    const panel = renderApp('/tecnico')
+    expect(panel.getByRole('heading', { name: /panel técnico/i })).toBeInTheDocument()
+    expect(panel.getByRole('heading', { name: /mi agenda/i })).toBeInTheDocument()
+    expect(
+      panel.getByRole('heading', { name: /vacunas y procedimientos/i }),
+    ).toBeInTheDocument()
+    panel.unmount()
+
+    sesion('veterinario', 'vet@sanmarcos.cl', 'Dr. Soto')
+    const vetEnTecnico = renderApp('/tecnico')
+    expect(
+      vetEnTecnico.getByRole('heading', { name: /panel veterinario/i }),
+    ).toBeInTheDocument()
+    vetEnTecnico.unmount()
+
+    sesion('tecnico', 'tecnico@sanmarcos.cl', 'Pablo Muñoz')
+    const tecEnVet = renderApp('/veterinario')
+    expect(tecEnVet.getByRole('heading', { name: /panel técnico/i })).toBeInTheDocument()
+  })
 })

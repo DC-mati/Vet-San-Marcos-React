@@ -26,6 +26,16 @@ export async function listarVeterinarios() {
   }
 }
 
+export async function listarTecnicos() {
+  try {
+    const { data } = await clienteAxios.get('/usuarios/tecnicos')
+    const filas = Array.isArray(data?.tecnicos) ? data.tecnicos : []
+    return { ok: true, tecnicos: filas }
+  } catch (error) {
+    return { ...fallo(error), tecnicos: [] }
+  }
+}
+
 export async function crearUsuarioAdmin(datos) {
   const nombre = (datos.nombre || '').trim()
   const correo = (datos.correo || '').trim().toLowerCase()

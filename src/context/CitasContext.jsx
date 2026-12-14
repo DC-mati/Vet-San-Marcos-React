@@ -13,6 +13,7 @@ import {
   cancelarCita,
   crearCita,
   listarCitas,
+  reagendarCita,
 } from '../services/citasService'
 
 const CitasContext = createContext(null)
@@ -73,6 +74,14 @@ export function CitasProvider({ children }) {
     return resultado
   }, [recargar])
 
+  const reagendar = useCallback(async (id, datos) => {
+    const resultado = await reagendarCita(id, datos)
+    if (resultado.ok) {
+      await recargar()
+    }
+    return resultado
+  }, [recargar])
+
   const obtenerPorId = useCallback(
     (id) => citas.find((cita) => cita.id === id) || null,
     [citas],
@@ -96,10 +105,11 @@ export function CitasProvider({ children }) {
       cambiarEstado,
       proponerHorario,
       eliminar,
+      reagendar,
       obtenerPorId,
       porCorreo,
     }),
-    [citas, cargando, errorCarga, recargar, solicitar, cambiarEstado, proponerHorario, eliminar, obtenerPorId, porCorreo],
+    [citas, cargando, errorCarga, recargar, solicitar, cambiarEstado, proponerHorario, eliminar, reagendar, obtenerPorId, porCorreo],
   )
 
   return (

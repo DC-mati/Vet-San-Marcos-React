@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  filtrarCitasDelDueno,
   filtrarCitasPorCorreo,
   listarProximasCitas,
   resumenCitasDueno,
@@ -45,5 +46,24 @@ describe('citasDueno', () => {
     expect(resumen.confirmadas).toBe(1)
     expect(resumen.proximas).toBe(2)
     expect(proximas.map((c) => c.id)).toEqual(['a', 'c'])
+  })
+
+  it('asocia citas del dueño por clienteId o por listado del servidor', () => {
+    const clienteId = '43683fa1-45fd-4629-8bc4-9a69584cf449'
+    const cita = {
+      id: 'd476eded-c627-43f0-8150-d4bbff2f62c7',
+      clienteId,
+      correoDueno: '',
+      fecha: '2026-12-15',
+      hora: '10:00',
+      estado: 'Pendiente',
+    }
+    const usuario = {
+      rol: 'cliente',
+      clienteId,
+      correo: 'hdjea8@gmail.com',
+    }
+
+    expect(filtrarCitasDelDueno([cita], usuario)).toEqual([cita])
   })
 })

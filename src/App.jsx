@@ -22,6 +22,8 @@ import AdminCitasPage from './pages/AdminCitasPage'
 import AdminUsuariosPage from './pages/AdminUsuariosPage'
 import AdminInventarioPage from './pages/AdminInventarioPage'
 import AdminReportesPage from './pages/AdminReportesPage'
+import AdminContactoPage from './pages/AdminContactoPage'
+import AdminHorariosAtencionPage from './pages/AdminHorariosAtencionPage'
 import DuenoMascotasPage from './pages/DuenoMascotasPage'
 import DuenoCatalogoPage from './pages/DuenoCatalogoPage'
 import DuenoDetalleServicioPage from './pages/DuenoDetalleServicioPage'
@@ -29,7 +31,10 @@ import RecepcionPage from './pages/RecepcionPage'
 import RecepcionPacientesPage from './pages/RecepcionPacientesPage'
 import AdminRecepcionPage from './pages/AdminRecepcionPage'
 import VeterinarioDashboardPage from './pages/VeterinarioDashboardPage'
+import VeterinarioFichaPacientePage from './pages/VeterinarioFichaPacientePage'
 import TecnicoDashboardPage from './pages/TecnicoDashboardPage'
+import DuenoVacunasMascotaPage from './pages/DuenoVacunasMascotaPage'
+import TecnicoVacunacionMascotaPage from './pages/TecnicoVacunacionMascotaPage'
 import NosotrosPage from './pages/NosotrosPage'
 import ContactoPage from './pages/ContactoPage'
 import ScrollAlCambiarRuta from './components/ScrollAlCambiarRuta'
@@ -152,6 +157,14 @@ export default function App() {
         }
       />
       <Route
+        path="/admin/horarios"
+        element={
+          <RutaProtegida rolesPermitidos={['admin']}>
+            <AdminHorariosAtencionPage />
+          </RutaProtegida>
+        }
+      />
+      <Route
         path="/admin/servicios"
         element={
           <RutaProtegida rolesPermitidos={['admin']}>
@@ -192,6 +205,14 @@ export default function App() {
         }
       />
       <Route
+        path="/admin/contacto"
+        element={
+          <RutaProtegida rolesPermitidos={['admin']}>
+            <AdminContactoPage />
+          </RutaProtegida>
+        }
+      />
+      <Route
         path="/admin/recepcion"
         element={
           <RutaProtegida rolesPermitidos={['admin']}>
@@ -225,12 +246,36 @@ export default function App() {
           </RutaProtegida>
         }
       />
+      <Route
+        path="/veterinario/ficha/:mascotaId"
+        element={
+          <RutaProtegida rolesPermitidos={['veterinario']}>
+            <VeterinarioFichaPacientePage />
+          </RutaProtegida>
+        }
+      />
 
       <Route
         path="/tecnico"
         element={
           <RutaProtegida rolesPermitidos={['tecnico']}>
             <TecnicoDashboardPage />
+          </RutaProtegida>
+        }
+      />
+      <Route
+        path="/tecnico/vacunacion/:mascotaId"
+        element={
+          <RutaProtegida rolesPermitidos={['tecnico']}>
+            <TecnicoVacunacionMascotaPage />
+          </RutaProtegida>
+        }
+      />
+      <Route
+        path="/dueno/mis-mascotas/:mascotaId/vacunas"
+        element={
+          <RutaProtegida rolesPermitidos={['cliente']}>
+            <DuenoVacunasMascotaPage />
           </RutaProtegida>
         }
       />

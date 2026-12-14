@@ -9,7 +9,7 @@ import { useAuth } from '../context/AuthContext'
 import { useCitas } from '../context/CitasContext'
 import { useTituloPagina } from '../hooks/useTitulodePagina'
 import {
-  filtrarCitasPorCorreo,
+  filtrarCitasDelDueno,
   listarProximasCitas,
 } from '../utils/citasDueno'
 
@@ -29,8 +29,8 @@ export default function MisCitasPage() {
   const [mensaje, setMensaje] = useState('')
 
   const misCitas = useMemo(
-    () => filtrarCitasPorCorreo(citas, usuario?.correo),
-    [citas, usuario?.correo],
+    () => filtrarCitasDelDueno(citas, usuario),
+    [citas, usuario],
   )
 
   const citasFiltradas = useMemo(() => {

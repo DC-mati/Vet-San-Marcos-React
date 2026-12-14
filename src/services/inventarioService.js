@@ -17,13 +17,14 @@ export function obtenerInventario() {
   return asegurarInventario()
 }
 
-export function buscarInventario(termino) {
+export function buscarInventario(termino, listaBase) {
+  const base = listaBase ?? obtenerInventario()
   const texto = (termino || '').trim().toLowerCase()
   if (!texto) {
-    return obtenerInventario()
+    return base
   }
 
-  return obtenerInventario().filter((item) => {
+  return base.filter((item) => {
     const nombre = (item.nombre || '').toLowerCase()
     const codigo = (item.codigo || '').toLowerCase()
     const categoria = (item.categoria || '').toLowerCase()
@@ -35,20 +36,23 @@ export function buscarInventario(termino) {
   })
 }
 
-export function filtrarInventarioPorCategoria(categoria) {
+export function filtrarInventarioPorCategoria(categoria, listaBase) {
+  const base = listaBase ?? obtenerInventario()
   if (!categoria) {
-    return obtenerInventario()
+    return base
   }
-  return obtenerInventario().filter((item) => item.categoria === categoria)
+  return base.filter((item) => item.categoria === categoria)
 }
 
-export function obtenerCategoriasInventario() {
-  const cats = obtenerInventario().map((i) => i.categoria)
+export function obtenerCategoriasInventario(listaBase) {
+  const base = listaBase ?? obtenerInventario()
+  const cats = base.map((i) => i.categoria)
   return [...new Set(cats)].sort()
 }
 
-export function productosConStockBajo(umbral = UMBRAL_STOCK_DEMO) {
-  return obtenerInventario().filter((item) => Number(item.stock) <= umbral)
+export function productosConStockBajo(umbral = UMBRAL_STOCK_DEMO, listaBase) {
+  const base = listaBase ?? obtenerInventario()
+  return base.filter((item) => Number(item.stock) <= umbral)
 }
 
 export function actualizarProducto(codigo, datos) {

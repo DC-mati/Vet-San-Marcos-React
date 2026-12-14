@@ -54,8 +54,8 @@ export function validarEtapaCita(datos) {
     errores.fecha = errorFecha
   }
 
-  if (!(datos.hora || '').trim()) {
-    errores.hora = 'Selecciona una hora.'
+  if (!(datos.fechaHoraIso || '').trim() && !(datos.hora || '').trim()) {
+    errores.hora = 'Selecciona un horario disponible.'
   }
 
   return errores
@@ -81,8 +81,8 @@ export function validarSolicitudCita(datos) {
     errores.fecha = errorFecha
   }
 
-  if (!(datos.hora || '').trim()) {
-    errores.hora = 'Selecciona una hora.'
+  if (!(datos.fechaHoraIso || '').trim() && !(datos.hora || '').trim()) {
+    errores.hora = 'Selecciona un horario disponible.'
   }
 
   if (!(datos.nombreDueno || '').trim()) {

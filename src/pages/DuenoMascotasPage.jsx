@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Table from 'react-bootstrap/Table'
 import Button from 'react-bootstrap/Button'
+import { Link } from 'react-router-dom'
 import Modal from 'react-bootstrap/Modal'
 import Form from 'react-bootstrap/Form'
 import Alert from 'react-bootstrap/Alert'
@@ -116,6 +117,15 @@ export default function DuenoMascotasPage() {
                   <td>{m.especie}</td>
                   <td>{m.raza || '—'}</td>
                   <td className="text-end">
+                    <Button
+                      as={Link}
+                      to={`/dueno/mis-mascotas/${m.id}/vacunas`}
+                      size="sm"
+                      variant="outline-success"
+                      className="me-2"
+                    >
+                      Vacunas
+                    </Button>
                     <Button
                       size="sm"
                       variant="outline-primary"
