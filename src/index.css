@@ -94,6 +94,20 @@ body {
 
 .table-responsive {
   border-radius: var(--vsm-radius);
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-title {
+  overflow-wrap: anywhere;
+}
+
+.home-contact__map {
+  display: block;
+  width: 100%;
+  min-height: 220px;
+  margin-top: 1rem;
+  border: 0;
+  border-radius: var(--vsm-radius);
 }
 
 @media (prefers-reduced-motion: reduce) {

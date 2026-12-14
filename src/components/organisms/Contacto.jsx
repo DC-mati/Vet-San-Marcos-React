@@ -91,6 +91,14 @@ export default function ContactSection({ tituloPrincipal = false }) {
               Región de O'Higgins
             </p>
 
+            <iframe
+              className="home-contact__map"
+              title="Mapa de Veterinaria San Marcos en Rancagua"
+              src="https://www.openstreetmap.org/export/embed.html?bbox=-70.76%2C-34.19%2C-70.72%2C-34.15&amp;layer=mapnik&amp;marker=-34.1708%2C-70.7444"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+
             <p>
               <strong>Atención:</strong> Perros, gatos,
               conejos y aves
