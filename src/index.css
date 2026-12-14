@@ -110,6 +110,13 @@ body {
   border-radius: var(--vsm-radius);
 }
 
+.home-contact__map-nota {
+  margin-top: 0.5rem;
+  margin-bottom: 0;
+  color: var(--vsm-muted);
+  font-size: 0.9rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -37,6 +37,7 @@ import DuenoVacunasMascotaPage from './pages/DuenoVacunasMascotaPage'
 import TecnicoVacunacionMascotaPage from './pages/TecnicoVacunacionMascotaPage'
 import NosotrosPage from './pages/NosotrosPage'
 import ContactoPage from './pages/ContactoPage'
+import PerfilPage from './pages/PerfilPage'
 import ScrollAlCambiarRuta from './components/ScrollAlCambiarRuta'
 import { rutasCitaDueno } from './constants/rutasDuenoCita'
 
@@ -69,6 +70,14 @@ export default function App() {
         element={<Navigate to={rutasCitaDueno.error} replace />}
       />
       <Route path="/mis-citas" element={<RedireccionMisCitas />} />
+      <Route
+        path="/perfil"
+        element={
+          <RutaProtegida>
+            <PerfilPage />
+          </RutaProtegida>
+        }
+      />
 
       <Route
         path="/dueno"

@@ -87,6 +87,11 @@
   border-radius: 1px;
 }
 
+.perfil-form {
+  width: 100%;
+  max-width: 36rem;
+}
+
 @media (max-width: 991.98px) {
   .admin-page .sidebar {
     min-height: auto;
