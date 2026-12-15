@@ -18,4 +18,11 @@ describe('mensajeDeError', () => {
     const error = { response: { status: 401, data: {} } }
     expect(mensajeDeError(error)).toBe('Debes iniciar sesión o tu sesión venció.')
   })
+
+  it('indica que el backend no responde cuando no hay respuesta HTTP', () => {
+    const error = { message: 'Network Error' }
+    expect(mensajeDeError(error)).toBe(
+      'No se pudo conectar con la API. Comprueba que el backend local esté en ejecución.',
+    )
+  })
 })

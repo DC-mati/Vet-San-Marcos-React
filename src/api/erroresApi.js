@@ -7,7 +7,7 @@ export function mensajeDeError(error) {
   const textoApi = error?.response?.data?.error
 
   if (!error?.response) {
-    return 'No se pudo conectar con la API. Revisa que el túnel hacia el servidor esté activo.'
+    return 'No se pudo conectar con la API. Comprueba que el backend local esté en ejecución.'
   }
 
   if (typeof textoApi === 'string' && textoApi.trim()) {
