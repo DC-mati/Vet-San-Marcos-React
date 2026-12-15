@@ -25,4 +25,19 @@ describe('mensajeDeError', () => {
       'No se pudo conectar con la API. Comprueba que el backend local esté en ejecución.',
     )
   })
+
+  it('trata un status 0 de CORS como fallo de conexión', () => {
+    const error = { response: { status: 0, data: {} } }
+    expect(mensajeDeError(error)).toBe(
+      'No se pudo conectar con la API. Comprueba que el backend local esté en ejecución.',
+    )
+  })
+
+  it('explica credenciales incorrectas en el login sin texto de la API', () => {
+    const error = {
+      config: { url: '/auth/login' },
+      response: { status: 401, data: {} },
+    }
+    expect(mensajeDeError(error)).toBe('Correo o contraseña incorrectos.')
+  })
 })
