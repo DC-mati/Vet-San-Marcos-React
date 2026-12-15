@@ -187,7 +187,7 @@ La suite activa utiliza **Vitest**, **Testing Library** y el patrón **Arrange, 
 
 La suite cubre servicios, utilidades, el manejo de errores HTTP, la pantalla Mi perfil, el mapa referencial de Contacto y que la agenda no ofrezca proponer un horario.
 
-En el cierre de este frontend se ejecutó `npm run test:run` con **55 pruebas aprobadas de 55**. El build de Vite (`npm run build`) también terminó de forma correcta. Esos resultados corresponden a la corrida local documentada para esta entrega.
+En el cierre de este frontend se ejecutó `npm run test:run` con **58 pruebas aprobadas de 58, en 25 archivos de prueba**. El build de Vite (`npm run build`) también terminó de forma correcta. Esos resultados corresponden a la corrida local documentada para esta entrega. En el backend oficial (`hanaeruu/Vet-San-Marcos-Backend`, rama `main`) se verificaron **98 pruebas aprobadas de 98**. La cantidad de pruebas aprobadas no es el porcentaje de cobertura.
 
 ```bash
 npm run test:run
@@ -259,11 +259,13 @@ El historial de desarrollo (ramas `hana`, túnel 3001, laboratorio AWS) se conse
 
 ## Entrega y evidencias
 
-Carpeta principal de evidencias en Google Drive:
+La carpeta principal de entrega del **Grupo 9** está en Google Drive. Allí se organizan la documentación del proyecto, los archivos ZIP del frontend y del backend, el ERS final, el manual de usuario, el informe de cobertura de testing y la presentación EFT en video.
 
-[https://drive.google.com/drive/folders/1wFuyeE7WMZUbCEmJbqaacSZsU9rXCeDW?usp=drive_link](https://drive.google.com/drive/folders/1wFuyeE7WMZUbCEmJbqaacSZsU9rXCeDW?usp=drive_link)
+[Documentación y evidencias del EFT](https://drive.google.com/drive/folders/1wFuyeE7WMZUbCEmJbqaacSZsU9rXCeDW?usp=sharing)
 
-Los archivos definitivos de la entrega y el video MP4 **todavía se están preparando**. Los enlaces finales deben incorporarse y verificarse antes de la entrega. Este README no afirma que el video ya esté disponible.
+[Presentación EFT - video grupal](https://drive.google.com/drive/folders/1wFuyeE7WMZUbCEmJbqaacSZsU9rXCeDW?usp=sharing)
+
+El enlace de la presentación apunta a **esa misma carpeta de Drive**, no a un archivo MP4 directo. El enlace directo al video grupal queda **pendiente de verificación**. Este README no afirma que el MP4 ya esté subido.
 
 ---
 
