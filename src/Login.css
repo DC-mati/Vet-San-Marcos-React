@@ -57,6 +57,11 @@
   padding: clamp(1.25rem, 4vw, 2rem);
 }
 
+.login-card img {
+  width: min(150px, 100%);
+  height: auto;
+}
+
 .login-card .card-title {
   color: var(--vsm-ink, #1f2937);
   font-weight: 700;

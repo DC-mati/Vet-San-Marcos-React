@@ -66,7 +66,7 @@ export default function SelectorFranjasHorarias({
 
   return (
     <div className="border rounded p-3 bg-light">
-      <div className="d-flex justify-content-between align-items-center mb-2">
+      <div className="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
         <Form.Label className="mb-0">Horario disponible</Form.Label>
         <Button variant="outline-secondary" size="sm" onClick={recargar} type="button">
           Actualizar

@@ -15,7 +15,7 @@ export default function BlogPage() {
         <h1 className="mb-4">Blog veterinario</h1>
         <div className="row g-4">
           {blogEntradas.map((entrada) => (
-            <div className="col-md-4" key={entrada.id}>
+            <div className="col-12 col-md-6 col-xl-4" key={entrada.id}>
               <Card className="h-100 shadow-sm">
                 <Card.Body>
                   <Card.Subtitle className="mb-2 text-muted">
