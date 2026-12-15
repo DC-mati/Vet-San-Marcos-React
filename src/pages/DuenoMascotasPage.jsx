@@ -116,20 +116,19 @@ export default function DuenoMascotasPage() {
                   <td>{m.nombre}</td>
                   <td>{m.especie}</td>
                   <td>{m.raza || '—'}</td>
-                  <td className="text-end">
+                  <td>
+                    <div className="d-flex flex-wrap justify-content-md-end gap-2">
                     <Button
                       as={Link}
                       to={`/dueno/mis-mascotas/${m.id}/vacunas`}
                       size="sm"
                       variant="outline-success"
-                      className="me-2"
                     >
                       Vacunas
                     </Button>
                     <Button
                       size="sm"
                       variant="outline-primary"
-                      className="me-2"
                       onClick={() => abrirEditar(m)}
                     >
                       Editar
@@ -141,6 +140,7 @@ export default function DuenoMascotasPage() {
                     >
                       Desactivar
                     </Button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -149,7 +149,12 @@ export default function DuenoMascotasPage() {
         </div>
       )}
 
-      <Modal show={mostrarModal} onHide={() => setMostrarModal(false)}>
+      <Modal
+        show={mostrarModal}
+        onHide={() => setMostrarModal(false)}
+        centered
+        scrollable
+      >
         <Modal.Header closeButton>
           <Modal.Title>
             {editando ? 'Editar mascota' : 'Nueva mascota'}

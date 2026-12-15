@@ -18,6 +18,18 @@ function copia404ParaPaginas() {
   }
 }
 
+const proxyApi = {
+  '/api': {
+    target: 'http://127.0.0.1:3101',
+    changeOrigin: true,
+    configure(proxy) {
+      proxy.on('proxyReq', (proxyReq) => {
+        proxyReq.removeHeader('origin')
+      })
+    },
+  },
+}
+
 export default defineConfig(({ command }) => ({
   // En local la app vive en http://localhost:5173/.
   // El build conserva la carpeta pública que usa GitHub Pages.
@@ -28,12 +40,13 @@ export default defineConfig(({ command }) => ({
   server: {
     host: '127.0.0.1',
     port: 5173,
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:3101',
-        changeOrigin: true,
-      },
-    },
+    proxy: proxyApi,
+  },
+
+  preview: {
+    host: '127.0.0.1',
+    port: 4173,
+    proxy: proxyApi,
   },
 
   test: {
