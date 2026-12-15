@@ -4,9 +4,11 @@
 
 # Veterinaria San Marcos
 
+**Duoc UC · DSY1104 Desarrollo Fullstack II · Sección 003D · Grupo 9 · Evaluación Final Transversal (EFT)**
+
 Aplicación web para la gestión de servicios veterinarios, mascotas y solicitudes de citas. El equipo formado por Hanael Echeverría y Matías Soto desarrolló el sistema con React, Vite, Bootstrap, Express, JWT y PostgreSQL. La interfaz es responsive y organiza el trabajo según el rol de cada usuario.
 
-Este README describe la **versión definitiva del EFT** publicada en las ramas `main` oficiales. No describe un procedimiento de entrega basado en el laboratorio AWS anterior.
+Este README documenta la **versión definitiva del EFT** en las ramas `main` oficiales, su ejecución local para la presentación y la infraestructura de despliegue configurada en AWS Academy como parte del proyecto.
 
 Repositorio oficial frontend: [DC-mati/Vet-San-Marcos-React](https://github.com/DC-mati/Vet-San-Marcos-React) (rama **`main`**).
 Repositorio oficial backend: [hanaeruu/Vet-San-Marcos-Backend](https://github.com/hanaeruu/Vet-San-Marcos-Backend) (rama **`main`**).
@@ -28,7 +30,7 @@ Esta es la forma actual de revisar el sistema en un computador de desarrollo.
 
 El frontend escucha en el puerto **5173**. En `vite.config.js`, Vite reenvía `/api` hacia `http://127.0.0.1:3101`. Axios usa `/api/v1` cuando no hay otra base configurada. El backend de este cierre se ejecutó en el puerto **3101** para no chocar con otros programas en Windows. PostgreSQL permanece en **5432**.
 
-El archivo `.env.example` del frontend todavía muestra `http://127.0.0.1:3001/api/v1`. Ese valor corresponde al **túnel SSH del laboratorio AWS anterior**, no al procedimiento local del EFT definitivo. El `.env.example` del backend declara `PORT=3000` como valor por defecto de Express. En este cierre se usó 3101 de forma local, de acuerdo con el proxy de Vite.
+El archivo `.env.example` del frontend todavía muestra `http://127.0.0.1:3001/api/v1`. Ese valor corresponde a un **túnel SSH utilizado para acceder a Express en AWS Academy**; no es la dirección de la API en la ejecución local demostrada para el EFT. El `.env.example` del backend declara `PORT=3000` como valor por defecto de Express. En la demostración local se usó el puerto **3101**, de acuerdo con el proxy de Vite.
 
 Requisitos: **Node.js 20.19+** o **22.12+** (según la [documentación oficial de Vite](https://vite.dev/guide/#)) y **npm**.
 
@@ -238,22 +240,24 @@ Los DTO traducen la respuesta de Express al estado de React. Un HTTP 409, por ej
 
 ---
 
-## Despliegue AWS anterior
+## Despliegue en AWS Academy y demostración local
 
-React, Express y Swagger se publicaron en un laboratorio de AWS Academy con Nginx en EC2 y PostgreSQL en Amazon RDS. Esa publicación **corresponde a una versión anterior**. No constituye evidencia del EFT definitivo publicado en `main`.
+Como parte del proyecto se configuró un **despliegue en AWS Academy** con React servido mediante Nginx en EC2, la API Express con Swagger y PostgreSQL en Amazon RDS. Esta infraestructura documenta el trabajo de despliegue realizado durante el proyecto. **La demostración de la versión final del EFT se hizo en local**; no se afirma que el entorno temporal de AWS estuviera ejecutando exactamente la misma revisión final de `main`.
 
-Mientras el laboratorio esté encendido, esas direcciones pueden responder. La IP pública cambia si el laboratorio se reinicia.
+Para la presentación final, la versión del sistema contenida en las ramas oficiales `main` se demostró **en un entorno local**, con React en `5173`, Express en `3101` y PostgreSQL en `5432`, debido a las limitaciones de disponibilidad y recursos del laboratorio AWS Academy. Esto no implica que el despliegue de AWS esté accesible permanentemente ni que el video muestre una sesión en la nube.
 
-| Uso histórico | Dirección |
+Las direcciones de AWS solo pueden responder mientras el laboratorio esté encendido y correctamente configurado. La IP pública puede cambiar al reiniciarlo.
+
+| Recurso en AWS Academy | Dirección |
 |---|---|
 | Frontend publicado en el laboratorio | `http://IP_PUBLICA_EC2/` |
 | API publicada en el laboratorio | `http://IP_PUBLICA_EC2/api` |
 | Swagger publicado en el laboratorio | `http://IP_PUBLICA_EC2/api/docs/` |
 | Túnel SSH usado en Windows | `http://127.0.0.1:3001/api` |
 
-`IP_PUBLICA_EC2` es la IP que muestra AWS Academy. Nginx servía el frontend y systemd iniciaba Express. La publicación es HTTP temporal: no cifra credenciales y no debe usarse con cuentas o datos sensibles. El puerto **3001** es el túnel hacia Express en la EC2, no el puerto del frontend Vite ni el de la API local del EFT.
+`IP_PUBLICA_EC2` representa la IP asignada por AWS Academy durante una sesión activa. Nginx se utilizó para servir el frontend y `systemd` para iniciar Express. El acceso por HTTP no cifra credenciales y no debe usarse con cuentas ni datos sensibles. El puerto **3001** corresponde al túnel SSH hacia Express en EC2; no es el puerto de la API local del video.
 
-El historial de desarrollo (ramas `hana`, túnel 3001, laboratorio AWS) se conserva más abajo. No es el procedimiento actual de ejecución.
+La ejecución local indicada al comienzo de este README es la utilizada para demostrar el sistema final. Los detalles de AWS se conservan para documentar la infraestructura configurada durante el proyecto.
 
 ---
 
@@ -263,9 +267,7 @@ La carpeta principal de entrega del **Grupo 9** está en Google Drive. Allí se 
 
 [Documentación y evidencias del EFT](https://drive.google.com/drive/folders/1wFuyeE7WMZUbCEmJbqaacSZsU9rXCeDW?usp=sharing)
 
-[Presentación EFT - video grupal](https://drive.google.com/drive/folders/1wFuyeE7WMZUbCEmJbqaacSZsU9rXCeDW?usp=sharing)
-
-El enlace de la presentación apunta a **esa misma carpeta de Drive**, no a un archivo MP4 directo. El enlace directo al video grupal queda **pendiente de verificación**. Este README no afirma que el MP4 ya esté subido.
+[Presentación EFT - video grupal](https://drive.google.com/file/d/15-JfyAznDlqUYDHu3cuexG7ruQMpHOGC/view?usp=sharing)
 
 ---
 
@@ -305,8 +307,7 @@ Registro del trabajo anterior. Los enlaces apuntan a commits históricos. La ent
 
 ## Limitaciones técnicas
 
-- El EFT definitivo se revisa en local sobre `main`. El laboratorio AWS documentado arriba es una publicación anterior.
-- La publicación pública del laboratorio es HTTP temporal. No cifra contraseñas ni el JWT.
+- La versión final del EFT se demostró en local sobre las ramas `main`. El acceso a AWS Academy depende de la disponibilidad y los recursos del laboratorio.
 - No hay pagos en línea ni notificaciones por correo o SMS.
 - Para editar mascotas, PostgreSQL debe conceder `UPDATE` sobre `mascotas` a la cuenta de la aplicación.
 - El catálogo público solo muestra servicios activos. El personal autenticado también ve los inactivos.
