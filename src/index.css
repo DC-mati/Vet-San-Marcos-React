@@ -104,7 +104,9 @@ body {
 .home-contact__map {
   display: block;
   width: 100%;
-  min-height: 220px;
+  max-width: 100%;
+  min-height: 180px;
+  height: clamp(180px, 32vw, 280px);
   margin-top: 1rem;
   border: 0;
   border-radius: var(--vsm-radius);
